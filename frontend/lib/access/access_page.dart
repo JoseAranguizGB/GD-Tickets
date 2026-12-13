@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 import 'access_api.dart';
+import 'admin_page.dart';
+import 'password_dialog.dart';
 
 class AccessPage extends StatefulWidget {
   const AccessPage({super.key});
@@ -180,6 +182,25 @@ class _AccessPageState extends State<AccessPage> {
     );
   }
 
+  Future<void> _changePassword(SessionAccount account) async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (context) =>
+          PasswordDialog(api: _api, requiredChange: account.mustChangePassword),
+    );
+    if (mounted && changed == true) {
+      setState(() {
+        _account = null;
+        _error = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Contraseña actualizada. Inicia sesión nuevamente.'),
+        ),
+      );
+    }
+  }
+
   Widget _sessionCard(BuildContext context, SessionAccount account) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -191,6 +212,25 @@ class _AccessPageState extends State<AccessPage> {
         const SizedBox(height: 12),
         Text(account.email),
         if (account.role == 'admin') const Text('Administrador'),
+        const SizedBox(height: 12),
+        if (account.mustChangePassword)
+          const Text('Cambia tu contraseña temporal para continuar.'),
+        if (account.role == 'admin' && !account.mustChangePassword)
+          FilledButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => AdminPage(api: _api)),
+            ),
+            child: const Text('Administración'),
+          ),
+        TextButton(
+          onPressed: _busy ? null : () => _changePassword(account),
+          child: Text(
+            account.mustChangePassword
+                ? 'Establecer contraseña'
+                : 'Cambiar contraseña',
+          ),
+        ),
         _notice(context),
         const SizedBox(height: 24),
         OutlinedButton(

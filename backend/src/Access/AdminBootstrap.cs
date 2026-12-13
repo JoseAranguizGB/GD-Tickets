@@ -26,9 +26,7 @@ internal static class AdminBootstrap
         Console.Write("Confirma la contraseña: ");
         var confirmation = ReadPassword();
 
-        if (password != confirmation || password.Length is < 6 or > 128 ||
-            !password.Any(char.IsUpper) || !password.Any(char.IsLower) ||
-            !password.Any(char.IsDigit) || !password.Any(value => char.IsPunctuation(value) || char.IsSymbol(value)))
+        if (password != confirmation || !PasswordPolicy.IsValid(password))
         {
             Console.Error.WriteLine("Usa entre 6 y 128 caracteres con mayúscula, minúscula, número y símbolo. Confirma la misma contraseña.");
             return 1;

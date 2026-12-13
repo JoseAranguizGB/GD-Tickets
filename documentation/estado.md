@@ -38,3 +38,21 @@ Disponible para revisión. Apliqué `database/migrations/001_access.sql` con `ps
 | Chrome | Verifiqué el formulario a 390 y 1280 píxeles. Inicié sesión desde el formulario de escritorio y confirmé que se mantuvo al recargar. |
 
 La gestión de operadores, permisos y consulta de auditoría corresponden a la subfase 1.2. El restablecimiento por correo y la prueba con HTTPS corporativo quedan pendientes.
+
+
+## Fase 1.2 · Operadores, permisos y auditoría
+
+Disponible para revisión. Agregué el panel de administración, el alta de operadores sin permisos, la gestión de cuentas activas, la contraseña temporal de 24 horas y el historial de cambios.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| `dotnet build backend/src/GdTickets.Api.csproj -v minimal` | Compilación correcta, 0 advertencias y 0 errores. |
+| `flutter analyze` y `flutter build web --no-web-resources-cdn` | Análisis sin hallazgos y compilación web exitosa. Se repitió el aviso de Flutter sobre CupertinoIcons. |
+| `psql -v ON_ERROR_STOP=1 -f database/migrations/002_operator_management.sql` | Migración aplicada después de 001 en un clúster aislado de PostgreSQL 16. Una segunda ejecución detectó las columnas existentes y terminó correctamente. |
+| `POST /api/access/admin/operators` | HTTP 201 con cuenta activa, cero permisos y contraseña temporal. Correo repetido: HTTP 409. |
+| API de administración y sesión | HTTP 401 sin sesión y 403 para operadores. Validé el rechazo de permisos desconocidos, la concesión de permisos, la desactivación, la reactivación y la revocación de sesiones. |
+| `POST /api/access/password` y restablecimiento | HTTP 204 al cambiar la clave, 400 para una clave insuficiente y 401 al consultar una sesión revocada o usar una clave temporal expirada. |
+| `GET /api/access/admin/audit` | HTTP 200 para administración. Confirmé actor, fecha, valores anteriores y nuevos, consulta de eventos anteriores y ausencia de credenciales en el resultado. |
+| Chrome con PostgreSQL aislado | Creé un operador desde el formulario de escritorio. A 390 píxeles se mostró como activo y sin permisos, y la auditoría mostró el alta y su actor. |
+
+La base oficial se preparará con las mismas migraciones al desplegar. Los permisos de tickets quedaron disponibles para asignar y se aplicarán a las operaciones de la ficha al implementarlas. El restablecimiento del administrador por correo y la prueba con HTTPS corporativo siguen pendientes.
