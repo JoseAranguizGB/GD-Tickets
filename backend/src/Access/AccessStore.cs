@@ -4,10 +4,10 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
 
-internal sealed record Account(Guid Id, string Email, string Role);
+internal sealed record Account(Guid Id, string Email, string Role, bool MustChangePassword = false, string[]? Permissions = null);
 internal sealed record SignedIn(Account Account, string Token);
 
-internal sealed class AccessStore(NpgsqlDataSource database)
+internal sealed partial class AccessStore(NpgsqlDataSource database)
 {
     private readonly PasswordHasher<Account> passwords = new();
     private readonly string dummyHash = new PasswordHasher<Account>()
@@ -52,7 +52,7 @@ internal sealed class AccessStore(NpgsqlDataSource database)
         await using var lookup = new NpgsqlCommand("""
             SELECT id, email, role, password_hash, is_active,
                    locked_until > now() AS is_locked,
-                   CASE WHEN locked_until <= now() THEN 0 ELSE failed_attempts END
+                   CASE WHEN locked_until <= now() THEN 0 ELSE failed_attempts END, temporary_password_until IS NOT NULL, temporary_password_until <= now(), permissions
             FROM app_users WHERE email = @email FOR UPDATE
             """, connection, transaction);
         lookup.Parameters.AddWithValue("email", email);
@@ -63,15 +63,16 @@ internal sealed class AccessStore(NpgsqlDataSource database)
             return null;
         }
 
-        var account = new Account(reader.GetGuid(0), reader.GetString(1), reader.GetString(2));
+        var account = new Account(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetBoolean(7), reader.GetFieldValue<string[]>(9));
         var hash = reader.GetString(3);
         var active = reader.GetBoolean(4);
         var locked = !reader.IsDBNull(5) && reader.GetBoolean(5);
         var attempts = reader.GetInt32(6);
+        var temporaryPasswordExpired = !reader.IsDBNull(8) && reader.GetBoolean(8);
         await reader.DisposeAsync();
 
         var verified = passwords.VerifyHashedPassword(account, hash, password);
-        if (!active || locked)
+        if (!active || locked || temporaryPasswordExpired)
             return null;
 
         if (verified == PasswordVerificationResult.Failed)
@@ -114,13 +115,15 @@ internal sealed class AccessStore(NpgsqlDataSource database)
             WHERE session.token_hash = @token_hash AND session.user_id = account.id
               AND account.is_active AND session.created_at > now() - interval '12 hours'
               AND session.last_seen_at > now() - interval '30 minutes'
-            RETURNING account.id, account.email, account.role
+                          AND (account.temporary_password_until IS NULL OR account.temporary_password_until > now())
+            RETURNING account.id, account.email, account.role, account.temporary_password_until IS NOT NULL,
+                account.permissions
             """);
         command.Parameters.AddWithValue("token_hash", HashToken(token));
         await using var reader = await command.ExecuteReaderAsync();
         if (!await reader.ReadAsync())
             return null;
-        return new Account(reader.GetGuid(0), reader.GetString(1), reader.GetString(2));
+        return new Account(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetBoolean(3), reader.GetFieldValue<string[]>(4));
     }
 
     public async Task SignOutAsync(string token)

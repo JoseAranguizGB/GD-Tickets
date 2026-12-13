@@ -24,6 +24,8 @@ internal static class AccessEndpoints
         access.MapPost("/login", LoginAsync);
         access.MapGet("/session", SessionAsync);
         access.MapPost("/logout", LogoutAsync);
+        access.MapPost("/password", ChangePasswordAsync);
+        access.MapOperators();
     }
 
     private static async Task<IResult> LoginAsync(LoginRequest request, HttpContext http, AccessStore store)
@@ -68,6 +70,27 @@ internal static class AccessEndpoints
         return Results.NoContent();
     }
 
+    public static string? ReadToken(HttpContext http) =>
+        http.Request.Cookies.TryGetValue(CookieName, out var token) ? token : null;
+
+    private static async Task<IResult> ChangePasswordAsync(PasswordChangeRequest request, HttpContext http,
+        AccessStore store)
+    {
+        var token = ReadToken(http);
+        if (token is null || await store.ReadSessionAsync(token) is not { } account)
+            return Results.Unauthorized();
+
+        if (request.Current is not { Length: > 0 and <= 128 } current ||
+            request.Replacement is not { } replacement || !PasswordPolicy.IsValid(replacement) || replacement == current)
+            return Results.BadRequest();
+
+        if (!await store.ChangePasswordAsync(account, token, current, replacement))
+            return Results.Unauthorized();
+
+        http.Response.Cookies.Delete(CookieName, CookieSettings(http));
+        return Results.NoContent();
+    }
+
     private static CookieOptions CookieSettings(HttpContext http) => new()
     {
         HttpOnly = true,
@@ -76,5 +99,6 @@ internal static class AccessEndpoints
         Path = "/api/access"
     };
 
+    internal sealed record PasswordChangeRequest(string? Current, string? Replacement);
     internal sealed record LoginRequest(string? Email, string? Password);
 }

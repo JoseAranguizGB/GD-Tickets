@@ -38,14 +38,15 @@ Requisitos en Windows: Flutter SDK con soporte web, SDK de .NET compatible con `
 
 ### Preparar la base y el administrador
 
-1. Crear una base dedicada y una cuenta de PostgreSQL con acceso a esa base. Durante el desarrollo local, aplicar la migración con la cuenta dueña de la base. Los nombres siguientes son ejemplos.
+1. En pgAdmin, usar el superusuario solo para preparar el entorno. Crear el rol `gd_tickets_dev_app` con inicio de sesión y contraseña propia, y una base `gd_tickets_dev` con ese rol como propietario. Mantener desactivados los privilegios de superusuario, creación de bases y creación de roles. Aplicar las migraciones en orden con la cuenta de desarrollo. Si ya aplicaste la primera, puedes ejecutar solo la segunda.
 
    ```powershell
    $psql = 'C:\Program Files\PostgreSQL\16\bin\psql.exe'
-   & $psql -h 127.0.0.1 -U gd_tickets_app -d gd_tickets -v ON_ERROR_STOP=1 -f database/migrations/001_access.sql
+   & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/001_access.sql
+   & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/002_operator_management.sql
    ```
 
-2. Configurar la cadena privada en la sesión actual de PowerShell. Usar el formato `Host=127.0.0.1;Port=5432;Database=gd_tickets;Username=gd_tickets_app;Password=...` con los valores locales.
+2. Configurar la cadena privada en la sesión actual de PowerShell. Usar el formato `Host=127.0.0.1;Port=5432;Database=gd_tickets_dev;Username=gd_tickets_dev_app;Password=...` con los valores locales.
 
    ```powershell
    $secureConnection = Read-Host 'Cadena de conexión local de GD-Tickets' -AsSecureString
