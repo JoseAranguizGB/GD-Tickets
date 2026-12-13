@@ -1,0 +1,12 @@
+# Decisiones del proyecto
+
+| Tema | Decisión vigente |
+| --- | --- |
+| Cliente | Flutter Web con Dart para el MVP. Android se considera una segunda entrega del mismo frontend. |
+| Persistencia | PostgreSQL 16.16 es la versión de referencia para el entorno local de Windows. La instalación y conexión se verificarán en la fase 0.2. PostgreSQL es la fuente de los datos. Excel se utiliza para exportaciones y respaldos. |
+| Identidad y correlativos | El ticket tiene un ID interno estable. Número reinicia en 1 cada mes y Ticket en 1 cada año. Ambos reflejan el orden cronológico de recepción con desempate estable y se calculan antes de aplicar los filtros de consulta. |
+| Sincronización | Comienza desde una fecha elegida. El identificador de Gmail evita duplicados al repetir una consulta. Un correo operativo recibido tarde puede cambiar los correlativos derivados. |
+| SLA | El cierre calcula horas hábiles desde la recepción y las compara con la duración de Solución del servicio. Las fechas operativas se registran manualmente en el MVP. |
+| Alojamiento | La web y la API se ofrecen dentro de la red corporativa, con acceso remoto mediante VPN. El equipo servidor requiere salida a Gmail. |
+| Android | Distribución interna de APK. Conservar el identificador y la firma entre versiones y aumentar el código de versión. |
+| Backend | Tecnología pendiente de definición en la fase 0.2. |

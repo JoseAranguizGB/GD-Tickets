@@ -1,0 +1,10 @@
+# Reglas de trabajo de GD-Tickets
+
+- Antes de editar, leer el README, el alcance, el plan, el estado y las decisiones aplicables en `documentation/`.
+- Respetar la arquitectura del README. Ubicar cada archivo en la carpeta que corresponda a su responsabilidad. Si el cambio requiere crear, mover o renombrar una carpeta, actualizar el mapa y explicar el motivo en las decisiones del proyecto.
+- Documentar el propósito de cada archivo nuevo de código, configuración o automatización con un comentario breve al inicio cuando el formato lo permita. Si el formato carece de comentarios, indicar su propósito en la documentación más cercana. Usar un título descriptivo en los documentos. Actualizar la explicación si cambia la responsabilidad del archivo.
+- Crear una rama por tarea, fase o subfase. Preparar el commit con título y descripción, publicar la rama en GitHub y comunicar que está lista para revisión junto con la validación realizada. El responsable del proyecto revisa y fusiona con `main`. Esperar su confirmación antes de iniciar la siguiente fase o subfase.
+- Implementar las funcionalidades de punta a punta, con interfaz responsiva y backend verificables juntos. Validar los flujos en tamaños de notebook y teléfono.
+- Mantener el README, el manual de uso y el estado al día en la misma entrega cuando cambien la instalación, la ejecución, las funciones o el avance. Registrar las decisiones técnicas que afecten el proyecto.
+- Documentar por entrega los comandos y fragmentos de código usados para verificarla, sus salidas relevantes, los archivos modificados y las pruebas omitidas con su motivo. Para Gmail, usar correos de prueba y registrar la entrada, el resultado de la API, la inserción y lo que se muestra en la interfaz. Omitir secretos y anonimizar datos personales en las evidencias. Registrar los errores reportados, su corrección y la verificación posterior.
+- Mantener credenciales, tokens, claves privadas, datos personales y datos de conexión fuera de Git. Pedir autorización antes de ejecutar operaciones irreversibles.
