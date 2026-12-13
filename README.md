@@ -6,7 +6,7 @@ Aplicación interna de Soporte TI de Global Data. Centraliza las solicitudes rec
 
 ## Tecnologías y acceso
 
-El MVP contempla Flutter Web y Dart para la interfaz responsiva, PostgreSQL 16.16 como versión de referencia para la persistencia local y Gmail API para el ingreso de correos. La tecnología del backend se definirá antes de crear su proyecto. La web se alojará dentro de la red corporativa y estará disponible desde la oficina o por VPN. La aplicación Android reutilizará el backend en una fase posterior.
+El MVP contempla Flutter Web y Dart para la interfaz responsiva, PostgreSQL 16.16 como versión de referencia para la persistencia local y Gmail API para el ingreso de correos. El backend usa ASP.NET Core sobre .NET 10 y sirve la web y la API desde la misma dirección. La web se alojará dentro de la red corporativa y estará disponible desde la oficina o por VPN. La aplicación Android reutilizará el backend en una fase posterior.
 
 ## Arquitectura de carpetas
 
@@ -14,11 +14,11 @@ La tabla indica qué se guarda en cada ruta. Las carpetas marcadas como prevista
 
 | Ruta | Contenido |
 | --- | --- |
-| `frontend/` | Prevista. Proyecto Flutter Web y configuración del cliente. |
-| `frontend/lib/` | Prevista. Punto de entrada, navegación, pantallas, componentes compartidos y cliente de la API. Organizar por funcionalidad a medida que se incorpore. |
+| `frontend/` | Proyecto Flutter Web y configuración del cliente. |
+| `frontend/lib/` | Punto de entrada, navegación, pantallas, componentes compartidos y cliente de la API. Organizar por funcionalidad a medida que se incorpore. |
 | `frontend/test/` | Prevista. Pruebas de interfaz y comportamiento del cliente. |
-| `backend/` | Prevista. Proyecto del servidor y configuración de arranque. |
-| `backend/src/` | Prevista. Código de la API, autenticación y permisos, tickets, SLA, auditoría, integración con Gmail, dashboard y exportación. |
+| `backend/` | Proyecto del servidor y configuración de arranque. |
+| `backend/src/` | Código de la API, autenticación y permisos, tickets, SLA, auditoría, integración con Gmail, dashboard y exportación. |
 | `backend/tests/` | Prevista. Pruebas del backend y de integración. |
 | `database/` | Prevista. Migraciones de PostgreSQL y datos iniciales reproducibles que carezcan de secretos o datos personales. |
 | [`documentation/`](documentation/) | Documentación de alcance, plan, estado, decisiones y uso. |
@@ -34,4 +34,19 @@ La tabla indica qué se guarda en cada ruta. Las carpetas marcadas como prevista
 
 ## Ejecución local
 
-El repositorio está en la fase de base documental. Los comandos y requisitos para ejecutar la aplicación se incorporarán aquí al entregar la primera funcionalidad ejecutable.
+Requisitos en Windows: Flutter SDK con soporte web, SDK de .NET compatible con `net10.0` y el runtime de ASP.NET Core 10. Ejecutar desde la raíz del repositorio en PowerShell.
+
+```powershell
+Push-Location frontend
+try {
+    flutter build web --no-web-resources-cdn
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación web.' }
+} finally {
+    Pop-Location
+}
+New-Item -ItemType Directory -Path backend/src/wwwroot -Force | Out-Null
+Copy-Item -Path 'frontend/build/web/*' -Destination backend/src/wwwroot -Recurse -Force
+dotnet run --project backend/src/GdTickets.Api.csproj -- --urls http://127.0.0.1:5080
+```
+
+Abrir [GD-Tickets local](http://127.0.0.1:5080/). La portada comprueba el endpoint `/api/health` y muestra el resultado. Esta primera comprobación usa la API HTTP. PostgreSQL se incorporará al flujo de la aplicación cuando se añada la primera función con persistencia.
