@@ -1,0 +1,6 @@
+# Salidas locales de compilación y configuración privada del servidor.
+backend/**/bin/
+backend/**/obj/
+backend/src/wwwroot/
+.env
+.env.*
