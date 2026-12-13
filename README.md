@@ -20,7 +20,7 @@ La tabla indica qué se guarda en cada ruta. Las carpetas marcadas como prevista
 | `backend/` | Proyecto del servidor y configuración de arranque. |
 | `backend/src/` | Código de la API, autenticación y permisos, tickets, SLA, auditoría, integración con Gmail, dashboard y exportación. |
 | `backend/tests/` | Prevista. Pruebas del backend y de integración. |
-| `database/` | Prevista. Migraciones de PostgreSQL y datos iniciales reproducibles que carezcan de secretos o datos personales. |
+| `database/` | Migraciones de PostgreSQL y datos iniciales reproducibles que carezcan de secretos o datos personales. |
 | [`documentation/`](documentation/) | Documentación de alcance, plan, estado, decisiones y uso. |
 | [`documentation/assets/`](documentation/assets/) | Recursos visuales de la documentación, incluido el logo del proyecto. |
 | [`AGENTS.md`](AGENTS.md) | Reglas de trabajo, arquitectura y documentación de cambios. |
@@ -34,7 +34,32 @@ La tabla indica qué se guarda en cada ruta. Las carpetas marcadas como prevista
 
 ## Ejecución local
 
-Requisitos en Windows: Flutter SDK con soporte web, SDK de .NET compatible con `net10.0` y el runtime de ASP.NET Core 10. Ejecutar desde la raíz del repositorio en PowerShell.
+Requisitos en Windows: Flutter SDK con soporte web, SDK de .NET compatible con `net10.0`, runtime de ASP.NET Core 10 y PostgreSQL 16.16. Ejecutar desde la raíz del repositorio en PowerShell.
+
+### Preparar la base y el administrador
+
+1. Crear una base dedicada y una cuenta de PostgreSQL con acceso a esa base. Durante el desarrollo local, aplicar la migración con la cuenta dueña de la base. Los nombres siguientes son ejemplos.
+
+   ```powershell
+   $psql = 'C:\Program Files\PostgreSQL\16\bin\psql.exe'
+   & $psql -h 127.0.0.1 -U gd_tickets_app -d gd_tickets -v ON_ERROR_STOP=1 -f database/migrations/001_access.sql
+   ```
+
+2. Configurar la cadena privada en la sesión actual de PowerShell. Usar el formato `Host=127.0.0.1;Port=5432;Database=gd_tickets;Username=gd_tickets_app;Password=...` con los valores locales.
+
+   ```powershell
+   $secureConnection = Read-Host 'Cadena de conexión local de GD-Tickets' -AsSecureString
+   $env:ConnectionStrings__GdTickets = [System.Net.NetworkCredential]::new('', $secureConnection).Password
+   Remove-Variable secureConnection
+   ```
+
+3. Crear el primer administrador y confirmar el nombre de la base mostrado en pantalla. El comando solicitará el correo y una contraseña. La contraseña debe tener entre 6 y 128 caracteres, con mayúscula, minúscula, número y símbolo. La base registra el alta inicial y rechaza intentos de repetirla.
+
+   ```powershell
+   dotnet run --project backend/src/GdTickets.Api.csproj -- bootstrap-admin
+   ```
+
+### Compilar y abrir la web
 
 ```powershell
 Push-Location frontend
@@ -49,4 +74,4 @@ Copy-Item -Path 'frontend/build/web/*' -Destination backend/src/wwwroot -Recurse
 dotnet run --project backend/src/GdTickets.Api.csproj -- --urls http://127.0.0.1:5080
 ```
 
-Abrir [GD-Tickets local](http://127.0.0.1:5080/). La portada comprueba el endpoint `/api/health` y muestra el resultado. Esta primera comprobación usa la API HTTP. PostgreSQL se incorporará al flujo de la aplicación cuando se añada la primera función con persistencia.
+Abrir [GD-Tickets local](http://127.0.0.1:5080/). Ingresar con el administrador creado por consola. El endpoint `/api/health` informa si la API está en ejecución. Para acceder desde otro equipo, utilizar HTTPS con un certificado de confianza para la red corporativa. El HTTP de estas instrucciones es para la prueba en el mismo equipo.
