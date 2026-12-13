@@ -3,7 +3,7 @@
 | Tema | Decisión vigente |
 | --- | --- |
 | Cliente | Flutter Web con Dart para el MVP. Android se considera una segunda entrega del mismo frontend. |
-| Persistencia | PostgreSQL 16.16 es la versión de referencia para el entorno local de Windows. El cliente 16.16 y la disponibilidad del servicio local se verificaron en la fase 0.2. La conexión autenticada de la aplicación queda para la primera funcionalidad con persistencia. PostgreSQL es la fuente de los datos. Excel se utiliza para exportaciones y respaldos. |
+| Persistencia | PostgreSQL 16.16 es la versión de referencia para el entorno local de Windows. El cliente 16.16 y la disponibilidad del servicio local se verificaron en la fase 0.2. La fase 1.1 agregó la conexión autenticada de la API, verificada en una instancia aislada de PostgreSQL. PostgreSQL es la fuente de los datos. Excel se utiliza para exportaciones y respaldos. |
 | Identidad y correlativos | El ticket tiene un ID interno estable. Número reinicia en 1 cada mes y Ticket en 1 cada año. Ambos reflejan el orden cronológico de recepción con desempate estable y se calculan antes de aplicar los filtros de consulta. |
 | Sincronización | Comienza desde una fecha elegida. El identificador de Gmail evita duplicados al repetir una consulta. Un correo operativo recibido tarde puede cambiar los correlativos derivados. |
 | SLA | El cierre calcula horas hábiles desde la recepción y las compara con la duración de Solución del servicio. Las fechas operativas se registran manualmente en el MVP. |
