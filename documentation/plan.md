@@ -20,3 +20,5 @@ En la fase 4.3, después de validar la exportación de la fase 4.2, se ensayará
 3. Configurar un buzón de prueba autorizado, enviar un correo con adjunto y comprobar que se genera un solo ticket.
 4. Editar la ficha, cerrar el ticket, revisar el cálculo de SLA y comprobar su aparición en el tablero.
 5. Exportar el rango y las columnas elegidas a Excel, y registrar los resultados. La prueba con Gmail real requiere la cuenta autorizada indicada en la [guía de Gmail](gmail.md).
+
+Los pasos y el estado de la instalación preparada se encuentran en la [guía de prueba integral local](prueba-integral.md).

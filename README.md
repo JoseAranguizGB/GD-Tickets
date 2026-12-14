@@ -36,6 +36,7 @@ La tabla indica qué se guarda en cada ruta. Las carpetas marcadas como prevista
 2. Revisar el [plan de desarrollo](documentation/plan.md) y el [estado actual](documentation/estado.md).
 3. Leer las [reglas de trabajo](AGENTS.md) antes de modificar el repositorio.
 4. Consultar el [manual de uso](documentation/manual-de-uso.md) para conocer las funciones disponibles.
+5. Consultar la [prueba integral local](documentation/prueba-integral.md) para repetir el ensayo en el notebook.
 
 ## Ejecución local
 

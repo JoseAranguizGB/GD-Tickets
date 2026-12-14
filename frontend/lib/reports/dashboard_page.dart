@@ -331,6 +331,8 @@ class _Indicators extends StatelessWidget {
                       : '${(met * 100 / evaluated).toStringAsFixed(1).replaceAll('.', ',')} %',
                   note: evaluated == 0
                       ? 'Sin cierres evaluados'
+                      : evaluated == 1
+                      ? 'De 1 cierre evaluado'
                       : 'De ${labels.formatDecimal(evaluated)} cierres evaluados',
                 ),
               ],
