@@ -170,3 +170,11 @@ Preparé una instancia PostgreSQL de desarrollo separada en `127.0.0.1:55441`. C
 | Chrome | Entré al tablero en la instalación del notebook y abrí la ficha cerrada. Verifiqué la presentación a 1280 y 390 píxeles. |
 
 El recorrido local con datos ficticios quedó verificado. Aún falta verificar el buzón real de Google Workspace y el despliegue corporativo. Detallé los pasos de ingreso y reinicio en la [guía de prueba integral local](prueba-integral.md).
+
+## Prueba local con Gmail personal
+
+Agregué el modo OAuth de escritorio y su [guía](gmail-personal.md). El token se cifra con DPAPI para el usuario de Windows y la importación personal exige una base de desarrollo local y una etiqueta de prueba. Actualicé la guía corporativa para identificar el buzón de Soporte TI y la cuenta de jefatura.
+
+- Compilé con `dotnet build backend/src/GdTickets.Api.csproj -o <carpeta-aislada>`. Resultado de 0 errores y 0 advertencias. Usé una salida aislada porque la API de desarrollo tenía abierto el archivo de compilación habitual.
+- Ejecuté un verificador local con `dotnet run --project <ruta>/Verify.csproj`, Gmail simulado y PostgreSQL temporal. Entraron dos correos ficticios etiquetados, uno directo y uno por alias. Se omitieron un original sin etiqueta y un hilo con etiqueta solo en la respuesta. Otro ciclo insertó cero duplicados. Una etiqueta inexistente bloqueó la importación. En modo corporativo sin filtro entró un correo normal.
+- Quedan pendientes el consentimiento real de Google y la revisión de los tickets importados en la interfaz. La prueba simulada verificó la inserción en PostgreSQL.
