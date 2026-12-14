@@ -8,6 +8,7 @@ const _kinds = {
   'service': 'Servicios',
   'queue': 'Colas',
   'area': 'Áreas',
+  'status': 'Estados',
   'collaborator': 'Colaboradores',
 };
 

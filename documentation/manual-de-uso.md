@@ -30,5 +30,14 @@ Selecciona **Tickets recibidos**. La bandeja ordena los correos por recepción, 
 - En **Tickets recibidos**, busca por título, correo del cliente o número anual. Abre un ticket para ver su número mensual, su correlativo anual y el correo original.
 - Usa **Editar ficha** para seleccionar el portafolio y la cola, asignar un responsable, ajustar el título, los requerimientos y las observaciones, y cambiar el estado. Los permisos de contacto e inicio permiten registrar sus fechas por separado. Si la ficha cambió mientras la editabas, vuelve a abrirla antes de guardar.
 - Usa **Vincular ticket** para buscar y relacionar otro ticket. El vínculo aparece en ambos registros. El administrador puede consultar el **Historial de cambios** de la ficha.
-- En **Administración → Catálogos**, crea, edita o desactiva servicios, colas, áreas y colaboradores. Los tiempos de contacto, diagnóstico y solución se ingresan en minutos. Los días del SLA son referenciales. Registra el correo corporativo y el área del colaborador para que la ficha muestre el área por coincidencia con el remitente. Desactivar un servicio o una cola lo retira de las nuevas selecciones y conserva las asignaciones previas.
+- En **Administración → Catálogos**, crea, edita, activa o desactiva servicios, estados, colas, áreas y colaboradores. Los tiempos de contacto, diagnóstico y solución se ingresan en minutos. Los días del SLA son referenciales. Registra el correo corporativo y el área del colaborador para que la ficha muestre el área por coincidencia con el remitente. Desactivar un servicio o una cola lo retira de las nuevas selecciones y conserva las asignaciones previas.
 - El cierre y el cálculo de cumplimiento se incorporarán en la fase de SLA.
+
+## Configurar responsables y calendario
+
+- En **Administración → Responsables**, habilita las cuentas que podrán recibir tickets. Puedes volver a deshabilitarlas. Esta opción es independiente del acceso de la cuenta y conserva las asignaciones existentes.
+- En **Administración → Calendario**, añade las jornadas semanales con su apertura y cierre en hora de Santiago. Las instalaciones nuevas empiezan vacías. Una jornada inactiva o sin registrar no suma minutos.
+- Añade una excepción por fecha para un feriado o una jornada especial. **Sin jornada** hace que ese día no sume tiempo. Si desactivas la excepción, vuelve a aplicarse la jornada semanal.
+- Usa **Probar intervalo** para verificar los minutos hábiles antes de usar el calendario con tickets reales. El selector interpreta las horas en la zona local del dispositivo y el servidor calcula los tramos en Santiago. El historial registra quién creó o modificó las reglas.
+
+El cálculo de cumplimiento al cerrar un ticket y el registro de colación corresponden a la fase de cierre. El calendario de esta versión suma la jornada completa que configures.

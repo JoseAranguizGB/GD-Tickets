@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'operations_api.dart';
 
 const _statuses = {
-  'open': 'Abierto',
+  'open': 'Sin asignar',
   'pending': 'Pendiente',
   'in_progress': 'En atención',
 };
@@ -81,6 +81,7 @@ class _TicketOperationsPanelState extends State<TicketOperationsPanel> {
       final portfolio = _entry(catalog, fields['portfolioId']);
       final queue = _entry(catalog, fields['queueId']);
       final owner = _entry(assignees, fields['assigneeId']);
+      final status = _entry(catalog, fields['statusId']);
       final canEdit = _can('tickets.edit');
       final contact = _can('tickets.edit_contact_time');
       final start = _can('tickets.edit_diagnosis_time');
@@ -92,7 +93,9 @@ class _TicketOperationsPanelState extends State<TicketOperationsPanel> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
-          Text('Estado: ${_statuses[fields['status']]}'),
+          Text(
+            'Estado: ${status?['name'] ?? _statuses[fields['status']] ?? 'Sin asignar'}',
+          ),
           Text('Portafolio: ${portfolio?['name'] ?? 'Sin asignar'}'),
           if (portfolio != null)
             Text(
@@ -306,17 +309,13 @@ class _TicketEditorState extends State<_TicketEditor> {
                 _field('Título', 'title', 1),
                 _field('Requerimientos', 'requirements', 3),
                 _field('Observaciones', 'notes', 3),
-                DropdownButtonFormField<String>(
-                  initialValue: _data['status'] as String,
-                  decoration: const InputDecoration(labelText: 'Estado'),
-                  items: [
-                    for (final item in _statuses.entries)
-                      DropdownMenuItem(
-                        value: item.key,
-                        child: Text(item.value),
-                      ),
-                  ],
-                  onChanged: (value) => _data['status'] = value,
+                _select(
+                  'Estado',
+                  'statusId',
+                  widget.catalog
+                      .where((entry) => entry['kind'] == 'status')
+                      .toList(),
+                  'name',
                 ),
                 _select(
                   'Portafolio',
@@ -334,7 +333,15 @@ class _TicketEditorState extends State<_TicketEditor> {
                       .toList(),
                   'name',
                 ),
-                _select('Responsable', 'assigneeId', widget.assignees, 'email'),
+                _select('Responsable', 'assigneeId', [
+                  for (final account in widget.assignees)
+                    {
+                      ...account,
+                      'active':
+                          account['active'] == true &&
+                          account['assignable'] == true,
+                    },
+                ], 'email'),
               ],
               _time('Fecha de contacto', 'contactedAt', widget.canContact),
               _time('Fecha de inicio', 'startedAt', widget.canStart),

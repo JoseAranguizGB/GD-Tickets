@@ -91,3 +91,20 @@ Implementé la ficha operativa sin sobrescribir el correo original. Incorporé c
 | Chrome con datos sintéticos | Abrí la bandeja y el historial. Guardé una edición desde el formulario y confirmé HTTP 204. Revisé el detalle a 1280 y 390 píxeles. |
 
 La consola de Windows rechazó caracteres acentuados en las inserciones de prueba pasadas con `psql -c`. Repetí con datos sintéticos ASCII y apliqué el catálogo desde su archivo SQL UTF-8. El cierre y el cálculo de cumplimiento siguen en la fase 3. La prueba con Gmail real sigue pendiente.
+
+## Fase 3.1 · Calendario laboral y catálogos
+
+Implementé un calendario semanal configurable y excepciones por fecha, con cálculo de minutos hábiles en la zona de Santiago. Agregué la administración de estados y la habilitación de responsables. Las instalaciones nuevas comienzan con catálogos y calendario vacíos.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| `dotnet build backend/src/GdTickets.Api.csproj` y `flutter analyze --no-pub` | Backend compilado sin advertencias ni errores. Análisis Flutter sin hallazgos. |
+| `flutter build web --no-pub --no-web-resources-cdn --no-wasm-dry-run` | Compilación correcta. Se repitió el aviso de CupertinoIcons. |
+| Migraciones 001 a 006 con `psql -v ON_ERROR_STOP=1` en PostgreSQL 16 aislado | Creé las tablas y verifiqué que los catálogos y el calendario tenían cero filas. |
+| Vista previa del calendario | Dio 0 minutos sin jornadas, 180 al cruzar un fin de semana, 90 con un feriado o una jornada especial de 90 minutos y 600 al volver a aplicar el lunes completo tras desactivar la excepción. |
+| API de calendario | Una jornada duplicada devolvió HTTP 409. Verifiqué HTTP 401 sin sesión y 403 para un operador. El historial guardó actor y valores anterior y nuevo. |
+| Estados y responsables | Rechacé la asignación de un responsable que aún no estaba habilitado. Después de habilitarlo y asignarlo, desactivé el estado y el responsable y comprobé que se conservaron ambas referencias. |
+| Chrome | Verifiqué el calendario en escritorio y a 390 píxeles. Edité una jornada desde el formulario y confirmé HTTP 200 con la API y PostgreSQL en ejecución. |
+| `pg_dump -Fc` y `pg_restore --no-owner --no-acl --single-transaction --exit-on-error` | Restauré 10 tablas y un estado ficticio en otra base vacía de la instancia temporal. |
+
+La [guía de PostgreSQL](postgresql.md) incluye las consultas de creación, las migraciones y el procedimiento de traslado. Las pruebas usaron instancias aisladas. El cálculo de cumplimiento al cerrar un ticket corresponde a la fase 3.2.
