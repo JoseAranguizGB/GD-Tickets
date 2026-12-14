@@ -42,7 +42,7 @@ El entorno local de ejemplo usa PostgreSQL 16.16, una base `gd_tickets_dev` y un
 
 ## Crear las tablas
 
-Desde la raíz del repositorio, aplica los archivos SQL en orden. Cada archivo documenta lo que crea o modifica. Si ya tienes una base de desarrollo con 001 a 005, ejecuta solo 006. La versión actual de 005 queda como referencia de numeración y no agrega servicios. Los catálogos cargados por versiones anteriores se pueden desactivar desde administración.
+Desde la raíz del repositorio, aplica los archivos SQL en orden. Cada archivo documenta lo que crea o modifica. Si partes desde cero, ejecuta 001 a 007. Si ya aplicaste migraciones, continúa desde la primera pendiente. La versión actual de 005 queda como referencia de numeración y no agrega servicios. Los catálogos cargados por versiones anteriores se pueden desactivar desde administración.
 
 | Archivo | Para qué sirve |
 | --- | --- |
@@ -52,6 +52,7 @@ Desde la raíz del repositorio, aplica los archivos SQL en orden. Cada archivo d
 | [004_ticket_operations.sql](../database/migrations/004_ticket_operations.sql) | Catálogos, campos de ficha, relaciones y numeración. |
 | [005_seed_services.sql](../database/migrations/005_seed_services.sql) | Marcador de la migración anterior. Queda sin carga inicial. |
 | [006_work_calendar.sql](../database/migrations/006_work_calendar.sql) | Estados, disponibilidad de responsables y reglas del calendario. |
+| [007_ticket_closure.sql](../database/migrations/007_ticket_closure.sql) | Registro de solución y colación, cierre efectivo, resultado SLA y copia de sus insumos. |
 
 ```powershell
 $pg = 'C:\Program Files\PostgreSQL\16\bin'

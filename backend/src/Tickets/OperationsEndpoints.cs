@@ -13,14 +13,25 @@ internal static class OperationsEndpoints
     {
         tickets.MapGet("/lookups", async (OperationsStore store) =>
             Results.Ok(new { catalog = await store.CatalogAsync(null, true, false), assignees = await store.AssigneesAsync() }));
-        tickets.MapGet("/{id:guid}/operations", async (Guid id, OperationsStore store) =>
-            await store.DetailAsync(id) is { } detail ? Results.Ok(detail) : Results.NotFound());
+        tickets.MapGet("/{id:guid}/operations", async (Guid id, OperationsStore store, TicketClosureStore closures) =>
+        {
+            var detail = await store.DetailAsync(id);
+            return detail is null ? Results.NotFound() :
+                Results.Ok(new { detail.Fields, detail.Area, detail.Related, Closure = await closures.ReadAsync(id) });
+        });
+        tickets.MapPost("/{id:guid}/closure", async (Guid id, CloseTicketInput input, HttpContext http,
+            TicketClosureStore store) =>
+        {
+            var result = await store.SaveAsync(id, input, Actor(http));
+            return result.Reason is null ? Results.StatusCode(result.Status) :
+                Results.Json(new { error = result.Reason }, statusCode: result.Status);
+        });
         tickets.MapPost("/{id:guid}/operations", async (Guid id, TicketOperations fields, HttpContext http,
             OperationsStore store) =>
         {
             if (fields.Status is not ("open" or "pending" or "in_progress") ||
                 fields.Title is not { Length: <= 1000 } || fields.Notes is not { Length: <= 10000 } ||
-                fields.Requirements is not { Length: <= 4_000_000 })
+                fields.Requirements is not { Length: <= 4_000_000 } || fields.BreakNote?.Length > 1000)
                 return Results.BadRequest();
             return Results.StatusCode(await store.SaveTicketAsync(id, fields, Actor(http)));
         });

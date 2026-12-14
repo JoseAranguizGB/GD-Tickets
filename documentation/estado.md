@@ -108,3 +108,19 @@ Implementé un calendario semanal configurable y excepciones por fecha, con cál
 | `pg_dump -Fc` y `pg_restore --no-owner --no-acl --single-transaction --exit-on-error` | Restauré 10 tablas y un estado ficticio en otra base vacía de la instancia temporal. |
 
 La [guía de PostgreSQL](postgresql.md) incluye las consultas de creación, las migraciones y el procedimiento de traslado. Las pruebas usaron instancias aisladas. El cálculo de cumplimiento al cerrar un ticket corresponde a la fase 3.2.
+
+## Fase 3.2 · Cierre y cumplimiento
+
+Implementé la fecha efectiva de cierre, la confirmación auditada, el resultado de cumplimiento y el registro manual de solución y colación.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| `dotnet build backend/src/GdTickets.Api.csproj` y `flutter analyze --no-pub` | Backend compilado sin advertencias ni errores. Análisis Flutter sin hallazgos. |
+| `flutter build web --no-pub --no-web-resources-cdn --no-wasm-dry-run` | Compilación correcta. Se repitió el aviso de CupertinoIcons. |
+| Migraciones 001 a 007 con `psql -v ON_ERROR_STOP=1` | Apliqué todos los archivos en PostgreSQL 16 temporal e ingresé dos correos ficticios. |
+| `POST /api/access/tickets/{id}/closure` | HTTP 422 sin portafolio o calendario, 400 al cerrar antes de las fechas registradas y 409 con una revisión obsoleta. HTTP 403 al intentar cerrar o corregir sin el permiso correspondiente. |
+| Cierre al límite y corrección | Guardé 180 minutos hábiles entre viernes y lunes con objetivo de 180 y resultado Cumple. Corregí a 181 y pasó a No cumple. Entre ambas operaciones cambié el servicio y el calendario. El ticket conservó su objetivo de 180 minutos, la confirmación y el calendario originales. La auditoría registró ambos resultados. |
+| Colación y solución | Registré una colación de 50 minutos y la hora de solución. El cálculo mantuvo los 180 minutos hábiles entre recepción y cierre efectivo. |
+| Chrome | Cerré el segundo ticket desde el formulario. Verifiqué HTTP 204 y revisé en 1280 y 390 píxeles la fecha efectiva, la confirmación, el tiempo de atención, el objetivo y el resultado. |
+
+Las pruebas usaron bases aisladas. El README y la guía de PostgreSQL indican cómo preparar una base nueva y qué agrega la migración 007.
