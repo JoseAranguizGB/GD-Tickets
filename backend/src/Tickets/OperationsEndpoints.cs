@@ -7,7 +7,7 @@ internal static class TicketPermissions
 
 internal static class OperationsEndpoints
 {
-    private static readonly HashSet<string> Kinds = ["service", "queue", "area", "collaborator"];
+    private static readonly HashSet<string> Kinds = ["service", "queue", "area", "collaborator", "status"];
 
     public static void MapTicketOperations(this RouteGroupBuilder tickets)
     {
@@ -34,6 +34,11 @@ internal static class OperationsEndpoints
 
     public static void MapCatalogAdmin(this RouteGroupBuilder admin)
     {
+        admin.MapGet("/assignees", async (OperationsStore store) => Results.Ok(await store.AssigneesAsync()));
+        admin.MapPost("/assignees/{id:guid}", async (Guid id, AssigneeInput input, HttpContext http, OperationsStore store) =>
+            Results.StatusCode(await store.SetAssignableAsync(id, input.Assignable, Actor(http).Id)));
+        admin.MapGet("/assignees/{id:guid}/audit", async (Guid id, OperationsStore store) =>
+            Results.Ok(await store.AuditListAsync("assignee", id)));
         admin.MapGet("/catalog", async (string? kind, OperationsStore store) =>
             kind is null || Kinds.Contains(kind)
                 ? Results.Ok(await store.CatalogAsync(kind, true, true)) : Results.BadRequest());
@@ -73,6 +78,7 @@ internal static class OperationsEndpoints
     }
 
     private static Account Actor(HttpContext http) => (Account)http.Items[typeof(Account)]!;
+    internal sealed record AssigneeInput(bool Assignable);
     internal sealed record Relation(Guid Other, bool Add);
     internal sealed record CatalogInput(string? Kind, string? Name, bool Active, string? Detail, string? Category,
         int? ContactMinutes, int? DiagnosisMinutes, int? SolutionMinutes, int? SlaDays, string? Surname, string? Rut,

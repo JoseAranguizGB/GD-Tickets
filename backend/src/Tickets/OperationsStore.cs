@@ -6,9 +6,9 @@ using NpgsqlTypes;
 internal sealed record CatalogEntry(Guid Id, string Kind, string Name, bool Active, string Detail,
     string Category, int? ContactMinutes, int? DiagnosisMinutes, int? SolutionMinutes, int? SlaDays,
     string Surname, string Rut, string? Email, Guid? AreaId);
-internal sealed record Assignee(Guid Id, string Email, bool Active);
+internal sealed record Assignee(Guid Id, string Email, bool Active, bool Assignable);
 internal sealed record TicketOperations(int Revision, string Title, string Requirements, string Notes, string Status,
-    Guid? PortfolioId, Guid? QueueId, Guid? AssigneeId, DateTime? ContactedAt, DateTime? StartedAt);
+    Guid? PortfolioId, Guid? QueueId, Guid? AssigneeId, DateTime? ContactedAt, DateTime? StartedAt, Guid? StatusId);
 internal sealed record RelatedTicket(Guid Id, string Subject, long AnnualNumber, DateTime ReceivedAt);
 internal sealed record OperationalDetail(TicketOperations Fields, string? Area, List<RelatedTicket> Related);
 internal sealed record OperationAudit(DateTime Date, string Actor, string Action, JsonElement? Before, JsonElement? After);
@@ -21,7 +21,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         """;
     private const string OpsFields = """
         revision, COALESCE(title, subject), COALESCE(requirements, body_text), notes, status,
-        portfolio_id, queue_id, assignee_id, contacted_at, started_at
+        portfolio_id, queue_id, assignee_id, contacted_at, started_at, status_id
         """;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -42,12 +42,34 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
 
     public async Task<List<Assignee>> AssigneesAsync()
     {
-        await using var command = database.CreateCommand("SELECT id, email, is_active FROM app_users ORDER BY email");
+        await using var command = database.CreateCommand("SELECT id, email, is_active, can_be_assigned FROM app_users ORDER BY email");
         await using var reader = await command.ExecuteReaderAsync();
         List<Assignee> entries = [];
         while (await reader.ReadAsync())
-            entries.Add(new Assignee(reader.GetGuid(0), reader.GetString(1), reader.GetBoolean(2)));
+            entries.Add(new Assignee(reader.GetGuid(0), reader.GetString(1), reader.GetBoolean(2), reader.GetBoolean(3)));
         return entries;
+    }
+
+    public async Task<int> SetAssignableAsync(Guid id, bool assignable, Guid actor)
+    {
+        await using var connection = await database.OpenConnectionAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using var lookup = new NpgsqlCommand("SELECT can_be_assigned FROM app_users WHERE id=@id FOR UPDATE",
+            connection, transaction);
+        lookup.Parameters.AddWithValue("id", id);
+        if (await lookup.ExecuteScalarAsync() is not bool before)
+            return 404;
+        if (before == assignable)
+            return 204;
+        await using var update = new NpgsqlCommand("UPDATE app_users SET can_be_assigned=@assignable WHERE id=@id",
+            connection, transaction);
+        update.Parameters.AddWithValue("id", id);
+        update.Parameters.AddWithValue("assignable", assignable);
+        await update.ExecuteNonQueryAsync();
+        await AuditAsync(connection, transaction, actor, "assignee", id, "update",
+            new { assignable = before }, new { assignable });
+        await transaction.CommitAsync();
+        return 204;
     }
 
     public async Task<int> SaveCatalogAsync(CatalogEntry entry, Guid actor, bool create)
@@ -130,7 +152,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         await using var reader = await command.ExecuteReaderAsync();
         if (!await reader.ReadAsync())
             return null;
-        var detail = new OperationalDetail(ReadFields(reader), reader.IsDBNull(10) ? null : reader.GetString(10), []);
+        var detail = new OperationalDetail(ReadFields(reader), reader.IsDBNull(11) ? null : reader.GetString(11), []);
         await reader.NextResultAsync();
         while (await reader.ReadAsync())
             detail.Related.Add(new RelatedTicket(reader.GetGuid(0), reader.GetString(1), reader.GetInt64(2), reader.GetDateTime(3)));
@@ -148,11 +170,13 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         if (!await reader.ReadAsync())
             return 404;
         var before = ReadFields(reader);
-        var received = reader.GetDateTime(10);
+        var received = reader.GetDateTime(11);
         await reader.DisposeAsync();
         if (before.Revision != requested.Revision)
             return 409;
 
+        if (requested.Status != before.Status)
+            return 400;
         var after = requested with
         {
 
@@ -168,6 +192,9 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         if (after.ContactedAt < received || after.StartedAt < received ||
             (after.ContactedAt.HasValue && after.StartedAt < after.ContactedAt))
             return 400;
+        if (after.StatusId != before.StatusId &&
+            !await ActiveCatalogAsync(connection, transaction, after.StatusId, "status"))
+            return 400;
         if (after.PortfolioId != before.PortfolioId &&
             !await ActiveCatalogAsync(connection, transaction, after.PortfolioId, "service") ||
             after.QueueId != before.QueueId &&
@@ -176,7 +203,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         if (after.AssigneeId.HasValue && after.AssigneeId != before.AssigneeId)
         {
             await using var assignee = new NpgsqlCommand(
-                "SELECT id FROM app_users WHERE id=@id AND is_active FOR SHARE", connection, transaction);
+                "SELECT id FROM app_users WHERE id=@id AND is_active AND can_be_assigned FOR SHARE", connection, transaction);
             assignee.Parameters.AddWithValue("id", after.AssigneeId.Value);
             if (await assignee.ExecuteScalarAsync() is null)
                 return 400;
@@ -187,7 +214,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         await using var update = new NpgsqlCommand("""
             UPDATE gmail_tickets SET title=@title, requirements=@requirements, notes=@notes, status=@status,
                 portfolio_id=@portfolio,queue_id=@queue,assignee_id=@assignee,
-                contacted_at=@contacted,started_at=@started,revision=revision+1 WHERE id=@id
+                contacted_at=@contacted,started_at=@started,status_id=@status_id,revision=revision+1 WHERE id=@id
             """, connection, transaction);
         update.Parameters.AddWithValue("id", id);
         update.Parameters.AddWithValue("title", after.Title);
@@ -197,6 +224,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         Add(update, "portfolio", NpgsqlDbType.Uuid, after.PortfolioId);
         Add(update, "queue", NpgsqlDbType.Uuid, after.QueueId);
         Add(update, "assignee", NpgsqlDbType.Uuid, after.AssigneeId);
+        Add(update, "status_id", NpgsqlDbType.Uuid, after.StatusId);
         Add(update, "contacted", NpgsqlDbType.TimestampTz, after.ContactedAt);
         Add(update, "started", NpgsqlDbType.TimestampTz, after.StartedAt);
         await update.ExecuteNonQueryAsync();
@@ -269,7 +297,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         return await command.ExecuteScalarAsync() is not null;
     }
 
-    private static async Task AuditAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid actor,
+    internal static async Task AuditAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid actor,
         string entity, Guid id, string action, object? before, object? after)
     {
         await using var command = new NpgsqlCommand("""
@@ -294,7 +322,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
     private static TicketOperations ReadFields(NpgsqlDataReader r) =>
         new(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4),
             NullableValue<Guid>(r, 5), NullableValue<Guid>(r, 6), NullableValue<Guid>(r, 7),
-            NullableValue<DateTime>(r, 8), NullableValue<DateTime>(r, 9));
+            NullableValue<DateTime>(r, 8), NullableValue<DateTime>(r, 9), NullableValue<Guid>(r, 10));
     private static CatalogEntry ReadCatalog(NpgsqlDataReader r) =>
         new(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetBoolean(3), r.GetString(4), r.GetString(5),
             NullableValue<int>(r, 6), NullableValue<int>(r, 7), NullableValue<int>(r, 8), NullableValue<int>(r, 9),

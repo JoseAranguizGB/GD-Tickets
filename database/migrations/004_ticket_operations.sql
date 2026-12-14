@@ -68,8 +68,5 @@ FROM (
     FROM gmail_tickets
 ) AS source;
 
-INSERT INTO ticket_catalog (id, kind, name)
-VALUES ('00000000-0000-0000-0000-000000000001', 'queue', 'SOPORTE TI')
-ON CONFLICT DO NOTHING;
 
 COMMIT;

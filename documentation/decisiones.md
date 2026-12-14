@@ -8,7 +8,7 @@
 | Identidad y correlativos | El ticket tiene un ID interno estable. Número reinicia en 1 cada mes y Ticket en 1 cada año. Ambos reflejan el orden cronológico de recepción con desempate estable y se calculan antes de aplicar los filtros de consulta. |
 | Correo original | Para Gmail uso el formato RAW y conservo el MIME original y sus adjuntos en PostgreSQL. La web muestra el cuerpo como texto. |
 | Sincronización | Comienza desde una fecha elegida. El identificador de Gmail evita duplicados al repetir una consulta. Un correo operativo recibido tarde puede cambiar los correlativos derivados. |
-| Catálogo inicial | Cargué 58 servicios de la tabla entregada. Las filas 41 y 51 eran idénticas y se conservaron como un único servicio. Los tiempos de servicio se guardan en minutos. |
+| Catálogos y calendario | Las instalaciones nuevas comienzan sin registros. El administrador crea y activa las opciones. Desactivar conserva las referencias y la auditoría. Las instalaciones anteriores conservan los registros que ya tengan. |
 | Área del cliente | La ficha consulta el área vigente del colaborador activo según su correo. El correo original se conserva. |
 | SLA | El cierre calcula horas hábiles desde la recepción y las compara con la duración de Solución del servicio. Las fechas operativas se registran manualmente en el MVP. |
 | Alojamiento | La web y la API se ofrecen dentro de la red corporativa, con acceso remoto mediante VPN. El equipo servidor requiere salida a Gmail. |
