@@ -1,6 +1,8 @@
 // Presenta el formulario responsivo y la sesión activa.
 import 'package:flutter/material.dart';
 
+import '../inbox/inbox_page.dart';
+
 import 'access_api.dart';
 import 'admin_page.dart';
 import 'password_dialog.dart';
@@ -215,6 +217,16 @@ class _AccessPageState extends State<AccessPage> {
         const SizedBox(height: 12),
         if (account.mustChangePassword)
           const Text('Cambia tu contraseña temporal para continuar.'),
+        if (!account.mustChangePassword &&
+            (account.role == 'admin' ||
+                account.permissions.contains('tickets.read')))
+          FilledButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const InboxPage()),
+            ),
+            child: const Text('Tickets recibidos'),
+          ),
         if (account.role == 'admin' && !account.mustChangePassword)
           FilledButton(
             onPressed: () => Navigator.push(

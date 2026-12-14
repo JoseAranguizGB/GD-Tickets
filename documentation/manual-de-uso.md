@@ -20,3 +20,7 @@ Las próximas entregas agregarán aquí las instrucciones para acceder, buscar y
 4. Abrir **Auditoría** para consultar actor, fecha, cuenta afectada y, cuando corresponda, estado y permisos anteriores y nuevos. Seleccionar **Cargar más** para consultar eventos anteriores.
 
 Los permisos de tickets quedan configurados en esta versión. Se aplicarán en las operaciones de tickets al incorporar la ficha. El administrador también puede cambiar su propia contraseña desde la pantalla de sesión.
+
+## Consultar tickets recibidos
+
+Selecciona **Tickets recibidos**. La bandeja ordena los correos por recepción, del más reciente al más antiguo. Selecciona un ticket para ver el remitente, asunto, cuerpo y adjuntos. Selecciona un archivo para descargarlo. El administrador y los operadores con **Ver tickets** tienen acceso a esta pantalla. La guía de [conexión a Gmail](gmail.md) explica cómo activar la sincronización.

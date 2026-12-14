@@ -38,12 +38,13 @@ Requisitos en Windows: Flutter SDK con soporte web, SDK de .NET compatible con `
 
 ### Preparar la base y el administrador
 
-1. En pgAdmin, usar el superusuario solo para preparar el entorno. Crear el rol `gd_tickets_dev_app` con inicio de sesión y contraseña propia, y una base `gd_tickets_dev` con ese rol como propietario. Mantener desactivados los privilegios de superusuario, creación de bases y creación de roles. Aplicar las migraciones en orden con la cuenta de desarrollo. Si ya aplicaste la primera, puedes ejecutar solo la segunda.
+1. En pgAdmin, usar el superusuario solo para preparar el entorno. Crear el rol `gd_tickets_dev_app` con inicio de sesión y contraseña propia, y una base `gd_tickets_dev` con ese rol como propietario. Mantener desactivados los privilegios de superusuario, creación de bases y creación de roles. Aplicar las migraciones en orden con la cuenta de desarrollo. Si ya aplicaste alguna, continúa con la primera migración pendiente.
 
    ```powershell
    $psql = 'C:\Program Files\PostgreSQL\16\bin\psql.exe'
    & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/001_access.sql
    & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/002_operator_management.sql
+   & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/003_gmail_intake.sql
    ```
 
 2. Configurar la cadena privada en la sesión actual de PowerShell. Usar el formato `Host=127.0.0.1;Port=5432;Database=gd_tickets_dev;Username=gd_tickets_dev_app;Password=...` con los valores locales.
@@ -76,3 +77,7 @@ dotnet run --project backend/src/GdTickets.Api.csproj -- --urls http://127.0.0.1
 ```
 
 Abrir [GD-Tickets local](http://127.0.0.1:5080/). Ingresar con el administrador creado por consola. El endpoint `/api/health` informa si la API está en ejecución. Para acceder desde otro equipo, utilizar HTTPS con un certificado de confianza para la red corporativa. El HTTP de estas instrucciones es para la prueba en el mismo equipo.
+
+## Integración de Gmail
+
+La sincronización se habilita siguiendo la [guía de conexión a Gmail](documentation/gmail.md). Aplícala primero en el entorno de desarrollo.
