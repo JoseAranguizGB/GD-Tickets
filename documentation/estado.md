@@ -73,3 +73,21 @@ Implementé la lectura de Recibidos, el almacenamiento del MIME original y sus a
 | Chrome con PostgreSQL aislado | Inicié sesión, abrí la bandeja y consulté el correo simulado. Revisé en 390 píxeles el remitente, el cuerpo y el acceso al adjunto. |
 
 La prueba con un buzón Google Workspace autorizado queda pendiente. La [guía de conexión](gmail.md) documenta la configuración, la prueba y la recuperación tras un reinicio.
+
+## Fase 2.2 · Ficha, catálogos y relaciones
+
+Implementé la ficha operativa sin sobrescribir el correo original. Incorporé catálogos, área por remitente, correlativos y vínculos auditados.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| `dotnet build backend/src/GdTickets.Api.csproj` y `flutter analyze --no-pub` | Backend compilado y análisis Flutter sin hallazgos. |
+| `flutter build web --no-pub --no-web-resources-cdn` | Compilación web correcta. Se repitió el aviso de la fuente CupertinoIcons. |
+| Migraciones de PostgreSQL 16 en clúster aislado usando `psql -v ON_ERROR_STOP=1` | Apliqué 001 a 005. La carga creó 58 servicios y el servicio de prueba conservó 240 minutos de solución. |
+| `GET /api/access/tickets/?query=Correo` | Un correo atrasado movió los correlativos de diciembre de 1 a 2 aun con el filtro activo. Enero del año siguiente quedó en 1. |
+| `POST /api/access/tickets/{id}/operations` | Guardado HTTP 204; revisión antigua, HTTP 409. Confirmé que el asunto y el cuerpo originales permanecieron intactos. |
+| `POST /api/access/admin/catalog` y `GET /api/access/tickets/{id}/operations` | Creé área, colaborador y cola. La ficha obtuvo el área por correo. Desactivé la cola y conservó su referencia. |
+| Permisos y auditoría | HTTP 401 sin sesión, 403 al editar el estado con permiso solo de contacto y 204 al registrar la hora de contacto. La auditoría mostró actor, fecha y valores anterior y nuevo. |
+| `POST /api/access/tickets/{id}/links` | HTTP 204 en ambos sentidos y un solo vínculo visible. HTTP 400 al intentar vincular un ticket consigo mismo. |
+| Chrome con datos sintéticos | Abrí la bandeja y el historial. Guardé una edición desde el formulario y confirmé HTTP 204. Revisé el detalle a 1280 y 390 píxeles. |
+
+La consola de Windows rechazó caracteres acentuados en las inserciones de prueba pasadas con `psql -c`. Repetí con datos sintéticos ASCII y apliqué el catálogo desde su archivo SQL UTF-8. El cierre y el cálculo de cumplimiento siguen en la fase 3. La prueba con Gmail real sigue pendiente.

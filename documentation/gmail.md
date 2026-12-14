@@ -28,6 +28,6 @@ Al iniciar, la API consulta inmediatamente Gmail. Cada ciclo revisa Recibidos de
 3. Espera otro ciclo y comprueba que el correo sigue apareciendo una sola vez. Las salidas de consola indican cuántos tickets se incorporaron. En caso de error muestran el tipo y el estado HTTP disponible.
 4. Para desactivar la conexión, establece `Gmail__Enabled` en `false` y reinicia el backend. La consulta de los tickets guardados sigue disponible.
 
-La ficha operativa, los correlativos y la importación histórica permanecen en sus respectivas subfases.
+La ficha operativa y los correlativos están disponibles en la bandeja. La importación histórica permanece planificada para una fase posterior.
 
 Referencias: [Delegación de dominio](https://developers.google.com/workspace/guides/create-credentials) y [Gmail API](https://developers.google.com/workspace/gmail/api/guides/list-messages).

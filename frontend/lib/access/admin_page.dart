@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'access_api.dart';
+import 'catalog_page.dart';
 
 const _permissions = {
   'tickets.read': 'Ver tickets',
@@ -32,7 +33,7 @@ class AdminPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
+    length: 3,
     child: Scaffold(
       appBar: AppBar(
         title: const Text('Administración'),
@@ -40,6 +41,7 @@ class AdminPage extends StatelessWidget {
           tabs: [
             Tab(text: 'Operadores'),
             Tab(text: 'Auditoría'),
+            Tab(text: 'Catálogos'),
           ],
         ),
       ),
@@ -47,6 +49,7 @@ class AdminPage extends StatelessWidget {
         children: [
           _Operators(api: api),
           _Audit(api: api),
+          const CatalogPage(),
         ],
       ),
     ),

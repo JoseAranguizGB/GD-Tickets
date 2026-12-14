@@ -1,7 +1,8 @@
 // Guarda los tickets de Gmail y recupera sus metadatos y adjuntos.
 using Npgsql;
 
-internal sealed record TicketPreview(Guid Id, DateTime ReceivedAt, string SenderName, string SenderEmail, string Subject);
+internal sealed record TicketPreview(Guid Id, DateTime ReceivedAt, string SenderName, string SenderEmail, string Subject,
+    int Month, long MonthlyNumber, long AnnualNumber);
 internal sealed record TicketFileInfo(Guid Id, string Name);
 internal sealed record TicketDetail(TicketPreview Ticket, string Body, List<TicketFileInfo> Files);
 
@@ -56,13 +57,19 @@ internal sealed class TicketStore(NpgsqlDataSource database)
         return true;
     }
 
-    public async Task<List<TicketPreview>> ListAsync(int offset, CancellationToken ct)
+    public async Task<List<TicketPreview>> ListAsync(int offset, CancellationToken ct, string query = "")
     {
         await using var command = database.CreateCommand("""
-            SELECT id, received_at, sender_name, sender_email, subject
-            FROM gmail_tickets ORDER BY received_at DESC, id DESC LIMIT 50 OFFSET @offset
+            SELECT ticket.id, received_at, sender_name, sender_email, COALESCE(title,subject),
+                received_month, monthly_number, annual_number
+            FROM gmail_tickets AS ticket JOIN ticket_numbering AS numbering ON numbering.id=ticket.id
+            WHERE @query='' OR position(lower(@query) in lower(COALESCE(title,subject)))>0
+                OR position(lower(@query) in lower(sender_email))>0
+                OR annual_number::text = ltrim(@query,'0')
+            ORDER BY received_at DESC, gmail_message_id DESC, ticket.id DESC LIMIT 50 OFFSET @offset
             """);
         command.Parameters.AddWithValue("offset", offset);
+        command.Parameters.AddWithValue("query", query);
         await using var reader = await command.ExecuteReaderAsync(ct);
         List<TicketPreview> output = [];
         while (await reader.ReadAsync(ct))
@@ -73,14 +80,17 @@ internal sealed class TicketStore(NpgsqlDataSource database)
     public async Task<TicketDetail?> GetAsync(Guid id, CancellationToken ct)
     {
         await using var command = database.CreateCommand("""
-            SELECT id, received_at, sender_name, sender_email, subject, body_text FROM gmail_tickets WHERE id = @id;
+            SELECT ticket.id, received_at, sender_name, sender_email, subject,
+                received_month, monthly_number, annual_number, body_text
+            FROM gmail_tickets AS ticket JOIN ticket_numbering AS numbering ON numbering.id=ticket.id
+            WHERE ticket.id = @id;
             SELECT id, file_name FROM gmail_ticket_files WHERE ticket_id = @id ORDER BY file_name, id;
             """);
         command.Parameters.AddWithValue("id", id);
         await using var reader = await command.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct))
             return null;
-        var result = new TicketDetail(ReadPreview(reader), reader.GetString(5), []);
+        var result = new TicketDetail(ReadPreview(reader), reader.GetString(8), []);
         await reader.NextResultAsync(ct);
         while (await reader.ReadAsync(ct))
             result.Files.Add(new TicketFileInfo(reader.GetGuid(0), reader.GetString(1)));
@@ -99,5 +109,5 @@ internal sealed class TicketStore(NpgsqlDataSource database)
     }
 
     private static TicketPreview ReadPreview(NpgsqlDataReader reader) =>
-        new(reader.GetGuid(0), reader.GetDateTime(1), reader.GetString(2), reader.GetString(3), reader.GetString(4));
+        new(reader.GetGuid(0), reader.GetDateTime(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetInt32(5), reader.GetInt64(6), reader.GetInt64(7));
 }

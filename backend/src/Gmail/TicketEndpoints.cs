@@ -14,11 +14,14 @@ internal static class TicketEndpoints
             if (account.MustChangePassword || (account.Role != "admin" &&
                 account.Permissions?.Contains("tickets.read") != true))
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
+            http.Items[typeof(Account)] = account;
             return await next(context);
         });
 
-        tickets.MapGet("/", async (int? offset, TicketStore store, CancellationToken ct) =>
-            Results.Ok(await store.ListAsync(Math.Max(offset ?? 0, 0), ct)));
+        tickets.MapTicketOperations();
+        tickets.MapGet("/", async (int? offset, string? query, TicketStore store, CancellationToken ct) =>
+            query?.Length > 256 ? Results.BadRequest() :
+            Results.Ok(await store.ListAsync(Math.Max(offset ?? 0, 0), ct, query?.Trim() ?? "")));
 
         tickets.MapGet("/{id:guid}", async (Guid id, TicketStore store, CancellationToken ct) =>
             await store.GetAsync(id, ct) is { } ticket ? Results.Ok(ticket) : Results.NotFound());

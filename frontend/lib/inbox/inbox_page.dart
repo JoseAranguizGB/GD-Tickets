@@ -5,10 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:web/web.dart' as web;
 
-typedef TicketData = Map<String, dynamic>;
+import 'operations_api.dart';
+import 'ticket_operations.dart';
 
 class InboxPage extends StatefulWidget {
-  const InboxPage({super.key});
+  const InboxPage({super.key, required this.permissions, required this.admin});
+
+  final Set<String> permissions;
+  final bool admin;
 
   @override
   State<InboxPage> createState() => _InboxPageState();
@@ -16,10 +20,12 @@ class InboxPage extends StatefulWidget {
 
 class _InboxPageState extends State<InboxPage> {
   int _offset = 0;
+  String _query = '';
   late Future<List<TicketData>> _tickets = _load();
 
-  Future<List<TicketData>> _load() async =>
-      (await _read('/?offset=$_offset') as List).cast<TicketData>();
+  Future<List<TicketData>> _load() async => records(
+    await _read('/?offset=$_offset&query=${Uri.encodeQueryComponent(_query)}'),
+  );
 
   void _page(int offset) => setState(() {
     _offset = offset;
@@ -58,6 +64,20 @@ class _InboxPageState extends State<InboxPage> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                Form(
+                  key: const ValueKey('ticket-search'),
+                  child: TextFormField(
+                    initialValue: _query,
+                    decoration: const InputDecoration(
+                      labelText: 'Buscar por título, cliente o ticket',
+                    ),
+                    textInputAction: TextInputAction.search,
+                    onFieldSubmitted: (value) {
+                      _query = value.trim();
+                      _page(0);
+                    },
+                  ),
+                ),
                 if (tickets.isEmpty)
                   Text(
                     _offset == 0
@@ -67,14 +87,21 @@ class _InboxPageState extends State<InboxPage> {
                 for (final ticket in tickets)
                   Card(
                     child: ListTile(
-                      title: Text(_subject(ticket)),
+                      title: Text(
+                        '${formatAnnual(ticket)} · ${_subject(ticket)}',
+                      ),
                       subtitle: Text(
                         '${ticket['senderEmail']} · ${_received(context, ticket)}',
                       ),
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
-                          builder: (_) => _TicketPage(ticket: ticket),
+                          builder: (_) => _TicketPage(
+                            ticket: ticket,
+                            permissions: widget.permissions,
+                            admin: widget.admin,
+                            onChanged: () => _page(_offset),
+                          ),
                         ),
                       ),
                     ),
@@ -106,9 +133,17 @@ class _InboxPageState extends State<InboxPage> {
 }
 
 class _TicketPage extends StatefulWidget {
-  const _TicketPage({required this.ticket});
+  const _TicketPage({
+    required this.ticket,
+    required this.permissions,
+    required this.admin,
+    required this.onChanged,
+  });
 
   final TicketData ticket;
+  final Set<String> permissions;
+  final bool admin;
+  final VoidCallback onChanged;
 
   @override
   State<_TicketPage> createState() => _TicketPageState();
@@ -117,6 +152,7 @@ class _TicketPage extends StatefulWidget {
 class _TicketPageState extends State<_TicketPage> {
   late final String _id = widget.ticket['id'] as String;
   late final Future<Object?> _detail = _read('/$_id');
+  String? _editedTitle;
 
   void _download(TicketData file) {
     final url = Uri.base.resolve(
@@ -130,7 +166,7 @@ class _TicketPageState extends State<_TicketPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Correo recibido')),
+    appBar: AppBar(title: Text('Ticket ${formatAnnual(widget.ticket)}')),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 900),
@@ -149,16 +185,43 @@ class _TicketPageState extends State<_TicketPage> {
               padding: const EdgeInsets.all(20),
               children: [
                 Text(
-                  _subject(ticket),
+                  _editedTitle ?? _subject(ticket),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 12),
                 SelectableText(
                   '${ticket['senderName']} <${ticket['senderEmail']}>',
                 ),
-                Text(_received(context, ticket)),
+                Text('Número: ${monthlyCode(ticket)}'),
+                Text(
+                  'Creado en cuenta Soporte TI: ${_received(context, ticket)}',
+                ),
                 const SizedBox(height: 24),
-                SelectableText(data['body'] as String),
+                TicketOperationsPanel(
+                  ticket: ticket,
+                  permissions: widget.permissions,
+                  admin: widget.admin,
+                  onChanged: (title) {
+                    if (title != null) {
+                      setState(
+                        () => _editedTitle = title.isEmpty
+                            ? '(Sin asunto)'
+                            : title,
+                      );
+                    }
+                    widget.onChanged();
+                  },
+                ),
+                const Divider(),
+                ExpansionTile(
+                  title: const Text('Correo original'),
+                  children: [
+                    SelectableText(
+                      '${(data['ticket'] as TicketData)['subject']}',
+                    ),
+                    SelectableText(data['body'] as String),
+                  ],
+                ),
                 for (final file in (data['files'] as List).cast<TicketData>())
                   ListTile(
                     leading: const Icon(Icons.attach_file),

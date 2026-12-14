@@ -19,6 +19,9 @@ La tabla indica qué se guarda en cada ruta. Las carpetas marcadas como prevista
 | `frontend/test/` | Prevista. Pruebas de interfaz y comportamiento del cliente. |
 | `backend/` | Proyecto del servidor y configuración de arranque. |
 | `backend/src/` | Código de la API, autenticación y permisos, tickets, SLA, auditoría, integración con Gmail, dashboard y exportación. |
+| `backend/src/Gmail/` | Ingreso del correo, almacenamiento del original y consulta de sus adjuntos. |
+| `backend/src/Tickets/` | Ficha, catálogos, permisos operativos, relaciones y auditoría de cambios. |
+| `frontend/lib/inbox/` | Bandeja, ficha del ticket y cliente HTTP para su operación. |
 | `backend/tests/` | Prevista. Pruebas del backend y de integración. |
 | `database/` | Migraciones de PostgreSQL y datos iniciales reproducibles que carezcan de secretos o datos personales. |
 | [`documentation/`](documentation/) | Documentación de alcance, plan, estado, decisiones y uso. |
@@ -45,6 +48,8 @@ Requisitos en Windows: Flutter SDK con soporte web, SDK de .NET compatible con `
    & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/001_access.sql
    & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/002_operator_management.sql
    & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/003_gmail_intake.sql
+   & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/004_ticket_operations.sql
+   & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/005_seed_services.sql
    ```
 
 2. Configurar la cadena privada en la sesión actual de PowerShell. Usar el formato `Host=127.0.0.1;Port=5432;Database=gd_tickets_dev;Username=gd_tickets_dev_app;Password=...` con los valores locales.
