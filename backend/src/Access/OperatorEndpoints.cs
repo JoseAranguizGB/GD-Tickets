@@ -30,7 +30,7 @@ internal static class OperatorEndpoints
 
         admin.MapCatalogAdmin();
         admin.MapWorkCalendar();
-        admin.MapTicketDashboard();
+        admin.MapReporting();
         admin.MapGet("/operators", async (AccessStore store) => Results.Ok(await store.ListOperatorsAsync()));
         admin.MapPost("/operators", CreateAsync);
         admin.MapPost("/operators/{id:guid}", UpdateAsync);

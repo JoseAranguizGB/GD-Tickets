@@ -12,6 +12,7 @@
 | Área del cliente | La ficha consulta el área vigente del colaborador activo según su correo. El correo original se conserva. |
 | SLA | El cierre compara el tiempo hábil desde la recepción hasta la fecha efectiva de cierre con las horas de Solución del servicio. Un resultado igual al objetivo cumple. La colación se registra para auditoría y no altera ese cálculo. El cierre conserva el calendario y el objetivo aplicados para que los cambios futuros de configuración no alteren sus resultados. Las correcciones de fecha recalculan con esos mismos insumos. |
 | Tablero | Las fechas de inicio y fin son inclusivas en la zona de Santiago y filtran por recepción. El estado y el cumplimiento son los que registra el ticket al consultar. El porcentaje usa únicamente los cierres evaluados. |
+| Exportación Excel | Usa la fecha de recepción en Santiago e incluye el orden de columnas elegido. Calcula los correlativos antes de filtrar. Las fechas y duraciones son tipos de Excel y los identificadores con ceros se conservan como texto. El resultado y objetivo de un ticket cerrado son los guardados al cierre. |
 | Alojamiento | La web y la API se ofrecen dentro de la red corporativa, con acceso remoto mediante VPN. El equipo servidor requiere salida a Gmail. |
 | Android | Distribución interna de APK. Conservar el identificador y la firma entre versiones y aumentar el código de versión. |
 | Backend | ASP.NET Core sobre .NET 10 para ofrecer una API HTTP compartida y servir la compilación de Flutter Web desde el mismo origen en el equipo Windows. |

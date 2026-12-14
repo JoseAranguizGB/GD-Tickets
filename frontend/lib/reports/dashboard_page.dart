@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../inbox/operations_api.dart';
+import 'ticket_export_page.dart';
 
 enum _PeriodMode { month, year, custom }
 
@@ -199,6 +200,16 @@ class _DashboardPageState extends State<DashboardPage> {
                       onPressed: () => _open(widget.openAdmin),
                       label: const Text('Administración'),
                       icon: const Icon(Icons.settings_outlined),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => TicketExportPage(initialRange: range),
+                        ),
+                      ),
+                      label: const Text('Exportar a Excel'),
+                      icon: const Icon(Icons.download_outlined),
                     ),
                   ],
                 ),

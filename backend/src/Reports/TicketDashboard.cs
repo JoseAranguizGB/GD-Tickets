@@ -9,14 +9,8 @@ internal sealed class TicketDashboard(NpgsqlDataSource database)
 {
     public async Task<TicketDashboardResult> ReadAsync(ReportPeriod period, CancellationToken ct)
     {
-        await using var command = database.CreateCommand("""
-            SELECT CASE
-                WHEN c.ticket_id IS NOT NULL THEN 'Cerrado'
-                WHEN s.name IS NOT NULL THEN s.name
-                WHEN t.status = 'pending' THEN 'Pendiente'
-                WHEN t.status = 'in_progress' THEN 'En atención'
-                ELSE 'Sin asignar'
-            END AS state,
+        await using var command = database.CreateCommand($"""
+            SELECT {ReportingQueries.State} AS state,
                 c.ticket_id IS NOT NULL AS closed,
                 count(*) AS total,
                 count(*) FILTER (WHERE c.met_sla) AS met,
@@ -24,8 +18,7 @@ internal sealed class TicketDashboard(NpgsqlDataSource database)
             FROM gmail_tickets t
             LEFT JOIN ticket_closures c ON c.ticket_id=t.id
             LEFT JOIN ticket_catalog s ON s.id=t.status_id
-            WHERE t.received_at >= (CAST(@from AS timestamp) AT TIME ZONE 'America/Santiago')
-              AND t.received_at < (CAST(@until AS timestamp) AT TIME ZONE 'America/Santiago')
+            WHERE {ReportingQueries.ReceiptFilter}
             GROUP BY state, closed
             ORDER BY total DESC, state, closed DESC
             """);
