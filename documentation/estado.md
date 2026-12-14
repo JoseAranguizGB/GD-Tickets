@@ -154,3 +154,19 @@ Implementé la descarga XLSX desde el tablero del administrador. Permite selecci
 | Chrome | Quité la selección, marqué Número y Ticket, los reordené y descargué el archivo. Abrí la descarga y verifiqué los encabezados Ticket y Número, cuatro tickets del rango y los ceros iniciales. Revisé el selector a 1280 y 390 píxeles. |
 
 Usé PostgreSQL temporal y correos ficticios. La prueba en el notebook con un buzón autorizado se realizará en la fase 4.3.
+
+## Fase 4.3 · Prueba integral en el notebook
+
+Preparé una instancia PostgreSQL de desarrollo separada en `127.0.0.1:55441`. Creé `gd_tickets_dev` y su rol exclusivo, apliqué las migraciones y dejé GD-Tickets escuchando en `127.0.0.1:5089`. La instancia habitual no recibió cambios.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| `initdb --auth=scram-sha-256`, `pg_ctl` y migraciones 001 a 007 con `psql -v ON_ERROR_STOP=1` | El servidor respondió en 55441. Confirmé el destino `gd_tickets_dev:gd_tickets_dev_app:55441` y el rechazo del rol al conectar a `postgres`. |
+| Creación inicial e inicio de sesión | Creé el administrador inicial en la base dedicada. Guardé las credenciales localmente con protección de Windows. |
+| Sincronización con transporte Gmail simulado | El primer ciclo creó un ticket y el siguiente cero. Comprobé el cuerpo del correo y la descarga de un adjunto ficticio desde la API. |
+| Operadores y ficha | Verifiqué el cambio de contraseña temporal, el rechazo de lectura antes de conceder el permiso, el acceso posterior a la bandeja y el rechazo del tablero al operador. El ticket tomó el área del colaborador. |
+| Cierre y auditoría | Cerré el ticket con 180 minutos hábiles frente a un SLA de 180. El estado quedó Cerrado, el resultado Cumple y el cierre apareció en el historial. |
+| Dashboard y Excel | El período por recepción devolvió 1 ticket, 1 cierre y 1 cumplimiento. Abrí el XLSX generado y comprobé seis columnas, un ticket y las duraciones nativas de tres horas. |
+| Chrome | Entré al tablero en la instalación del notebook y abrí la ficha cerrada. Verifiqué la presentación a 1280 y 390 píxeles. |
+
+El recorrido local con datos ficticios quedó verificado. Aún falta verificar el buzón real de Google Workspace y el despliegue corporativo. Detallé los pasos de ingreso y reinicio en la [guía de prueba integral local](prueba-integral.md).
