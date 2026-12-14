@@ -2,13 +2,26 @@
 
 El entorno local de ejemplo usa PostgreSQL 16.16, una base `gd_tickets_dev` y un rol `gd_tickets_dev_app`. Para producción, usa nombres y credenciales propios. Las instalaciones nuevas empiezan con los catálogos y el calendario vacíos.
 
-## Crear la base y su usuario
+## 1. Comprobar el servidor instalado en pgAdmin
 
-1. Conéctate por `psql` con tu usuario administrador de PostgreSQL. Si ese usuario se llama `postgres`, el comando es el siguiente. Introduce la contraseña en el aviso de `psql`.
+1. Abre **pgAdmin 4** desde Inicio. Expande **Servers**. Si ya aparece **PostgreSQL 16**, haz doble clic y escribe la contraseña del superusuario que definiste al instalar PostgreSQL.
+2. Si no aparece, haz clic derecho en **Servers → Register → Server**. En **General → Name**, escribe `PostgreSQL 16 local`. En **Connection** completa **Host name/address** con `127.0.0.1`, **Port** con el puerto que elegiste al instalar (habitualmente `5432`), **Maintenance database** con `postgres` y **Username** con tu superusuario (habitualmente `postgres`). Introduce su contraseña y pulsa **Save**. Este registro guarda la conexión a una instancia ya instalada. [Registrar servidores en pgAdmin](https://www.pgadmin.org/docs/pgadmin4/latest/connecting.html)
+3. Expande el servidor y **Databases**. Haz clic derecho en **postgres → Query Tool**, pega la consulta y pulsa **F5**. En **Data Output** debe aparecer una fila con la versión, la base, el usuario y el puerto.
+
+```sql
+SELECT version(), current_database(), current_user, inet_server_port();
+```
+
+Si aparece **connection refused**, revisa que el servicio de PostgreSQL 16 esté iniciado en **Servicios** de Windows y que el puerto coincida con el de instalación. Si aparece **password authentication failed**, revisa el usuario y su contraseña de PostgreSQL. Conserva el puerto que devuelva la consulta para los pasos siguientes. El entorno de ensayo documentado en `prueba-integral.md` usa otro puerto.
+
+## 2. Crear el rol y la base
+
+1. Abre PowerShell. Usa el puerto y el usuario comprobados en el paso 1. El comando abre `psql`. Escribe la contraseña de PostgreSQL cuando la pida y espera el indicador `postgres=#`. [psql en PostgreSQL 16](https://www.postgresql.org/docs/16/app-psql.html)
 
    ```powershell
+   $puerto = 5432 # Cambia este valor si tu instancia usa otro puerto.
    $pg = 'C:\Program Files\PostgreSQL\16\bin'
-   & "$pg/psql.exe" -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1
+   & "$pg/psql.exe" -h 127.0.0.1 -p $puerto -U postgres -d postgres -v ON_ERROR_STOP=1
    ```
 
 2. Dentro de `psql`, ejecuta cada instrucción en orden. El rol podrá iniciar sesión y será dueño de su base de desarrollo. `\password` abre un aviso para registrar la contraseña sin escribirla en el historial. `CREATE DATABASE` debe ejecutarse fuera de una transacción.
@@ -22,7 +35,7 @@ El entorno local de ejemplo usa PostgreSQL 16.16, una base `gd_tickets_dev` y un
    GRANT CONNECT ON DATABASE gd_tickets_dev TO gd_tickets_dev_app;
    ```
 
-   En pgAdmin puedes ejecutar las sentencias SQL por separado desde **Query Tool** conectado a `postgres`. Para la contraseña, usa las propiedades del rol en **Login/Group Roles**. `\password` es un comando de `psql`.
+   Ejecuta una línea por vez. Espera `CREATE ROLE` antes de ejecutar `\password`. Ese comando pide la contraseña nueva del rol de aplicación dos veces sin mostrarla. Después espera `CREATE DATABASE`, `REVOKE` y `GRANT`. Si sale un error de objeto existente, detente y comparte el mensaje para comprobar qué quedó creado. Sal con `\q` antes de ejecutar las migraciones desde PowerShell. [CREATE ROLE](https://www.postgresql.org/docs/16/sql-createrole.html) · [CREATE DATABASE](https://www.postgresql.org/docs/16/sql-createdatabase.html)
 
 3. Si tu instancia hospeda otras bases, restringe el rol a la suya con reglas de autentificación. `SHOW hba_file;` indica dónde está `pg_hba.conf`. Conserva una copia del archivo. Para una API local que conecta por `127.0.0.1`, coloca estas reglas antes de reglas genéricas que puedan coincidir con el rol. Las primeras dos permiten el acceso a la base dedicada desde el mismo notebook. Las dos últimas rechazan el resto de las conexiones TCP para ese rol.
 
@@ -40,9 +53,9 @@ El entorno local de ejemplo usa PostgreSQL 16.16, una base `gd_tickets_dev` y un
    SELECT pg_reload_conf();
    ```
 
-## Crear las tablas
+## 3. Crear las tablas
 
-Desde la raíz del repositorio, aplica los archivos SQL en orden. Cada archivo documenta lo que crea o modifica. Si partes desde cero, ejecuta 001 a 007. Si ya aplicaste migraciones, continúa desde la primera pendiente. La versión actual de 005 queda como referencia de numeración y no agrega servicios. Los catálogos cargados por versiones anteriores se pueden desactivar desde administración.
+Abre PowerShell y ejecuta `Set-Location -LiteralPath "C:\GitHub-Proyects\GD-Tickets"`. Aplica los archivos en orden como el rol de aplicación. Cada invocación puede pedir la contraseña de ese rol. Ante un error, conserva el nombre del archivo y el mensaje para ubicar el punto de reanudación. Cada archivo documenta lo que crea o modifica. Si partes desde cero, ejecuta 001 a 007. Si ya aplicaste migraciones, continúa desde la primera pendiente. La versión actual de 005 queda como referencia de numeración y no agrega servicios. Los catálogos cargados por versiones anteriores se pueden desactivar desde administración.
 
 | Archivo | Para qué sirve |
 | --- | --- |
@@ -55,14 +68,15 @@ Desde la raíz del repositorio, aplica los archivos SQL en orden. Cada archivo d
 | [007_ticket_closure.sql](../database/migrations/007_ticket_closure.sql) | Registro de solución y colación, cierre efectivo, resultado SLA y copia de sus insumos. |
 
 ```powershell
-$pg = 'C:\Program Files\PostgreSQL\16\bin'
+$puerto = 5432 # Cambia este valor si tu instancia usa otro puerto.
+   $pg = 'C:\Program Files\PostgreSQL\16\bin'
 foreach ($migration in (Get-ChildItem database/migrations/*.sql | Sort-Object Name)) {
-    & "$pg/psql.exe" -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f $migration.FullName
+    & "$pg/psql.exe" -h 127.0.0.1 -p $puerto -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f $migration.FullName
     if ($LASTEXITCODE -ne 0) { throw "Falló $($migration.Name)" }
 }
 ```
 
-Verifica dónde estás conectado y qué tablas quedaron. El comando es de solo lectura.
+En pgAdmin, actualiza **Databases** con clic derecho → **Refresh**. Abre **gd_tickets_dev → Query Tool** y ejecuta las consultas con **F5**. Espera `gd_tickets_dev` en la primera fila y la lista de tablas en el segundo resultado. Ejecuta cada consulta por separado para ver ambas salidas.
 
 ```sql
 SELECT current_database(), current_user;
@@ -76,8 +90,9 @@ Continúa con la cadena de conexión y el alta única del administrador del apli
 1. Detén GD-Tickets para que el buzón y la ficha queden en el mismo punto lógico durante el respaldo. Ejecuta el respaldo desde el equipo de origen y guarda el archivo en una ubicación interna protegida. Incluye correos, adjuntos y credenciales con hash.
 
    ```powershell
+   $puerto = 5432 # Cambia este valor si tu instancia usa otro puerto.
    $pg = 'C:\Program Files\PostgreSQL\16\bin'
-   & "$pg/pg_dump.exe" -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -Fc -f gd_tickets_dev.dump
+   & "$pg/pg_dump.exe" -h 127.0.0.1 -p $puerto -U gd_tickets_dev_app -d gd_tickets_dev -Fc -f gd_tickets_dev.dump
    if ($LASTEXITCODE -ne 0) { throw 'Falló el respaldo' }
    Get-FileHash -Algorithm SHA256 gd_tickets_dev.dump
    ```
@@ -85,8 +100,9 @@ Continúa con la cadena de conexión y el alta única del administrador del apli
 2. En el equipo nuevo, instala PostgreSQL compatible y crea la base **vacía** y su rol como se describe arriba. Compara el SHA-256 tras transferir el archivo. Restaura el esquema y los datos juntos, en una sola transacción. Este comando no elimina tablas existentes.
 
    ```powershell
+   $puerto = 5432 # Cambia este valor si tu instancia usa otro puerto.
    $pg = 'C:\Program Files\PostgreSQL\16\bin'
-   & "$pg/pg_restore.exe" -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev --no-owner --no-acl --single-transaction --exit-on-error gd_tickets_dev.dump
+   & "$pg/pg_restore.exe" -h 127.0.0.1 -p $puerto -U gd_tickets_dev_app -d gd_tickets_dev --no-owner --no-acl --single-transaction --exit-on-error gd_tickets_dev.dump
    if ($LASTEXITCODE -ne 0) { throw 'Falló la restauración' }
    ```
 
