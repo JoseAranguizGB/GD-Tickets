@@ -8,7 +8,8 @@ internal sealed record CatalogEntry(Guid Id, string Kind, string Name, bool Acti
     string Surname, string Rut, string? Email, Guid? AreaId);
 internal sealed record Assignee(Guid Id, string Email, bool Active, bool Assignable);
 internal sealed record TicketOperations(int Revision, string Title, string Requirements, string Notes, string Status,
-    Guid? PortfolioId, Guid? QueueId, Guid? AssigneeId, DateTime? ContactedAt, DateTime? StartedAt, Guid? StatusId);
+    Guid? PortfolioId, Guid? QueueId, Guid? AssigneeId, DateTime? ContactedAt, DateTime? StartedAt, Guid? StatusId,
+    DateTime? SolvedAt, DateTime? BreakStart, DateTime? BreakEnd, string? BreakNote);
 internal sealed record RelatedTicket(Guid Id, string Subject, long AnnualNumber, DateTime ReceivedAt);
 internal sealed record OperationalDetail(TicketOperations Fields, string? Area, List<RelatedTicket> Related);
 internal sealed record OperationAudit(DateTime Date, string Actor, string Action, JsonElement? Before, JsonElement? After);
@@ -21,7 +22,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         """;
     private const string OpsFields = """
         revision, COALESCE(title, subject), COALESCE(requirements, body_text), notes, status,
-        portfolio_id, queue_id, assignee_id, contacted_at, started_at, status_id
+        portfolio_id, queue_id, assignee_id, contacted_at, started_at, status_id, solved_at, break_start, break_end, break_note
         """;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -152,7 +153,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         await using var reader = await command.ExecuteReaderAsync();
         if (!await reader.ReadAsync())
             return null;
-        var detail = new OperationalDetail(ReadFields(reader), reader.IsDBNull(11) ? null : reader.GetString(11), []);
+        var detail = new OperationalDetail(ReadFields(reader), reader.IsDBNull(15) ? null : reader.GetString(15), []);
         await reader.NextResultAsync();
         while (await reader.ReadAsync())
             detail.Related.Add(new RelatedTicket(reader.GetGuid(0), reader.GetString(1), reader.GetInt64(2), reader.GetDateTime(3)));
@@ -170,7 +171,7 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         if (!await reader.ReadAsync())
             return 404;
         var before = ReadFields(reader);
-        var received = reader.GetDateTime(11);
+        var received = reader.GetDateTime(15);
         await reader.DisposeAsync();
         if (before.Revision != requested.Revision)
             return 409;
@@ -181,17 +182,33 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         {
 
             ContactedAt = requested.ContactedAt?.ToUniversalTime(),
-            StartedAt = requested.StartedAt?.ToUniversalTime()
+            StartedAt = requested.StartedAt?.ToUniversalTime(),
+            SolvedAt = requested.SolvedAt?.ToUniversalTime(),
+            BreakStart = requested.BreakStart?.ToUniversalTime(),
+            BreakEnd = requested.BreakEnd?.ToUniversalTime(),
+            BreakNote = requested.BreakNote ?? ""
         };
-        if ((after with { ContactedAt = before.ContactedAt, StartedAt = before.StartedAt }) != before &&
+        if ((after with { ContactedAt = before.ContactedAt, StartedAt = before.StartedAt, SolvedAt = before.SolvedAt }) != before &&
             !TicketPermissions.Can(actor, "tickets.edit"))
             return 403;
         if ((after.ContactedAt != before.ContactedAt && !TicketPermissions.Can(actor, "tickets.edit_contact_time")) ||
-            (after.StartedAt != before.StartedAt && !TicketPermissions.Can(actor, "tickets.edit_diagnosis_time")))
+            (after.StartedAt != before.StartedAt && !TicketPermissions.Can(actor, "tickets.edit_diagnosis_time")) ||
+            (after.SolvedAt != before.SolvedAt && !TicketPermissions.Can(actor, "tickets.edit_solution_time")))
             return 403;
-        if (after.ContactedAt < received || after.StartedAt < received ||
-            (after.ContactedAt.HasValue && after.StartedAt < after.ContactedAt))
+        if (after.ContactedAt < received || after.StartedAt < received || after.SolvedAt < received ||
+            after.StartedAt < after.ContactedAt || after.SolvedAt < after.ContactedAt || after.SolvedAt < after.StartedAt ||
+            (after.BreakStart.HasValue != after.BreakEnd.HasValue) ||
+            after.BreakStart < received || after.BreakEnd <= after.BreakStart)
             return 400;
+        await using (var closure = new NpgsqlCommand("SELECT closed_at FROM ticket_closures WHERE ticket_id=@id",
+            connection, transaction))
+        {
+            closure.Parameters.AddWithValue("id", id);
+            if (await closure.ExecuteScalarAsync() is DateTime closedAt &&
+                (after.ContactedAt > closedAt || after.StartedAt > closedAt || after.SolvedAt > closedAt ||
+                 after.BreakEnd > closedAt || after.PortfolioId != before.PortfolioId || after.StatusId != before.StatusId))
+                return 400;
+        }
         if (after.StatusId != before.StatusId &&
             !await ActiveCatalogAsync(connection, transaction, after.StatusId, "status"))
             return 400;
@@ -214,7 +231,8 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         await using var update = new NpgsqlCommand("""
             UPDATE gmail_tickets SET title=@title, requirements=@requirements, notes=@notes, status=@status,
                 portfolio_id=@portfolio,queue_id=@queue,assignee_id=@assignee,
-                contacted_at=@contacted,started_at=@started,status_id=@status_id,revision=revision+1 WHERE id=@id
+                contacted_at=@contacted,started_at=@started,status_id=@status_id,solved_at=@solved,
+                break_start=@break_start,break_end=@break_end,break_note=@break_note,revision=revision+1 WHERE id=@id
             """, connection, transaction);
         update.Parameters.AddWithValue("id", id);
         update.Parameters.AddWithValue("title", after.Title);
@@ -227,6 +245,10 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
         Add(update, "status_id", NpgsqlDbType.Uuid, after.StatusId);
         Add(update, "contacted", NpgsqlDbType.TimestampTz, after.ContactedAt);
         Add(update, "started", NpgsqlDbType.TimestampTz, after.StartedAt);
+        Add(update, "solved", NpgsqlDbType.TimestampTz, after.SolvedAt);
+        Add(update, "break_start", NpgsqlDbType.TimestampTz, after.BreakStart);
+        Add(update, "break_end", NpgsqlDbType.TimestampTz, after.BreakEnd);
+        update.Parameters.AddWithValue("break_note", after.BreakNote!);
         await update.ExecuteNonQueryAsync();
         await AuditAsync(connection, transaction, actor.Id, "ticket", id, "update", before,
             after with { Revision = before.Revision + 1 });
@@ -322,7 +344,8 @@ internal sealed class OperationsStore(NpgsqlDataSource database)
     private static TicketOperations ReadFields(NpgsqlDataReader r) =>
         new(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4),
             NullableValue<Guid>(r, 5), NullableValue<Guid>(r, 6), NullableValue<Guid>(r, 7),
-            NullableValue<DateTime>(r, 8), NullableValue<DateTime>(r, 9), NullableValue<Guid>(r, 10));
+            NullableValue<DateTime>(r, 8), NullableValue<DateTime>(r, 9), NullableValue<Guid>(r, 10),
+            NullableValue<DateTime>(r, 11), NullableValue<DateTime>(r, 12), NullableValue<DateTime>(r, 13), r.GetString(14));
     private static CatalogEntry ReadCatalog(NpgsqlDataReader r) =>
         new(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetBoolean(3), r.GetString(4), r.GetString(5),
             NullableValue<int>(r, 6), NullableValue<int>(r, 7), NullableValue<int>(r, 8), NullableValue<int>(r, 9),

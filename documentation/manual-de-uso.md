@@ -31,7 +31,7 @@ Selecciona **Tickets recibidos**. La bandeja ordena los correos por recepción, 
 - Usa **Editar ficha** para seleccionar el portafolio y la cola, asignar un responsable, ajustar el título, los requerimientos y las observaciones, y cambiar el estado. Los permisos de contacto e inicio permiten registrar sus fechas por separado. Si la ficha cambió mientras la editabas, vuelve a abrirla antes de guardar.
 - Usa **Vincular ticket** para buscar y relacionar otro ticket. El vínculo aparece en ambos registros. El administrador puede consultar el **Historial de cambios** de la ficha.
 - En **Administración → Catálogos**, crea, edita, activa o desactiva servicios, estados, colas, áreas y colaboradores. Los tiempos de contacto, diagnóstico y solución se ingresan en minutos. Los días del SLA son referenciales. Registra el correo corporativo y el área del colaborador para que la ficha muestre el área por coincidencia con el remitente. Desactivar un servicio o una cola lo retira de las nuevas selecciones y conserva las asignaciones previas.
-- El cierre y el cálculo de cumplimiento se incorporarán en la fase de SLA.
+- La ficha muestra el cierre y el resultado del SLA cuando se confirma la fecha efectiva.
 
 ## Configurar responsables y calendario
 
@@ -40,4 +40,11 @@ Selecciona **Tickets recibidos**. La bandeja ordena los correos por recepción, 
 - Añade una excepción por fecha para un feriado o una jornada especial. **Sin jornada** hace que ese día no sume tiempo. Si desactivas la excepción, vuelve a aplicarse la jornada semanal.
 - Usa **Probar intervalo** para verificar los minutos hábiles antes de usar el calendario con tickets reales. El selector interpreta las horas en la zona local del dispositivo y el servidor calcula los tramos en Santiago. El historial registra quién creó o modificó las reglas.
 
-El cálculo de cumplimiento al cerrar un ticket y el registro de colación corresponden a la fase de cierre. El calendario de esta versión suma la jornada completa que configures.
+## Cerrar un ticket y consultar el SLA
+
+1. Selecciona un portafolio con tiempo de Solución y confirma que el administrador haya configurado una jornada activa.
+2. En **Editar ficha**, registra las fechas operativas según tus permisos. Puedes añadir el intervalo de colación y una observación. Ese registro queda para auditoría.
+3. Selecciona **Cerrar ticket** y confirma la fecha y hora efectiva. El sistema guarda también cuándo se confirmó el cierre. En **Horas** verás **Tiempo de atención**, **SLA** y **Cumplimiento**.
+4. Usa **Corregir cierre** si tienes permiso para cambiar la fecha efectiva de un ticket cerrado. El cálculo usa el calendario y el objetivo que quedaron guardados en ese cierre. La confirmación original se conserva y el historial registra el ajuste.
+
+El tiempo de atención suma las horas hábiles entre la recepción y el cierre. Si es igual o inferior al objetivo de Solución, se muestra **Cumple**. Las fechas de contacto, inicio y solución son operativas. La colación se registra para auditoría y la jornada configurada se cuenta completa.

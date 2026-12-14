@@ -14,6 +14,7 @@ builder.Services.AddSingleton<AccessStore>();
 builder.Services.AddSingleton<TicketStore>();
 builder.Services.AddSingleton<OperationsStore>();
 builder.Services.AddSingleton<WorkCalendar>();
+builder.Services.AddSingleton<TicketClosureStore>();
 if (builder.Configuration.GetValue<bool>("Gmail:Enabled") && args is not ["bootstrap-admin"])
 {
     builder.Services.AddSingleton(GmailSettings.Read(builder.Configuration));

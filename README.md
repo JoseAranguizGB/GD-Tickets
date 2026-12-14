@@ -53,6 +53,7 @@ La [guía de PostgreSQL](documentation/postgresql.md) contiene las consultas par
    & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/004_ticket_operations.sql
    & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/005_seed_services.sql
    & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/006_work_calendar.sql
+   & $psql -h 127.0.0.1 -U gd_tickets_dev_app -d gd_tickets_dev -v ON_ERROR_STOP=1 -f database/migrations/007_ticket_closure.sql
    ```
 
 2. Configurar la cadena privada en la sesión actual de PowerShell. Usar el formato `Host=127.0.0.1;Port=5432;Database=gd_tickets_dev;Username=gd_tickets_dev_app;Password=...` con los valores locales.

@@ -6,7 +6,8 @@ import 'package:http/http.dart' as http;
 typedef TicketData = Map<String, dynamic>;
 
 class OperationsError implements Exception {
-  const OperationsError(this.code);
+  const OperationsError(this.code, [this.reason]);
+  final String? reason;
 
   final int code;
 }
@@ -24,7 +25,15 @@ Future<void> writeOperations(String path, TicketData data) async {
     body: jsonEncode(data),
   );
   if (![200, 201, 204].contains(response.statusCode)) {
-    throw OperationsError(response.statusCode);
+    String? reason;
+    if (response.body.isNotEmpty &&
+        (response.headers['content-type'] ?? '').contains('application/json')) {
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      if (data is Map<String, dynamic> && data['error'] is String) {
+        reason = data['error'] as String;
+      }
+    }
+    throw OperationsError(response.statusCode, reason);
   }
 }
 
@@ -32,6 +41,11 @@ List<TicketData> records(Object? value) => (value as List).cast<TicketData>();
 String textField(TicketData item, String key) => item[key]?.toString() ?? '';
 
 String operationError(Object error) => switch (error) {
+  OperationsError(reason: 'missing_service') =>
+    'Selecciona un portafolio con tiempo de solución para cerrar.',
+  OperationsError(reason: 'missing_calendar') =>
+    'Configura al menos una jornada activa para cerrar.',
+  OperationsError(reason: 'invalid_close') => 'La fecha de cierre debe estar entre la última fecha registrada y el momento actual.',
   OperationsError(code: 400) =>
     'Revisa los campos, las fechas y el estado de las opciones seleccionadas.',
   OperationsError(code: 401) || OperationsError(code: 403) =>

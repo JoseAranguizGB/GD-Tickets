@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'operations_api.dart';
+import 'ticket_close_dialog.dart';
 
 const _statuses = {
   'open': 'Sin asignar',
@@ -76,6 +77,11 @@ class _TicketOperationsPanelState extends State<TicketOperationsPanel> {
       final detail = snapshot.data![0] as TicketData;
       final options = snapshot.data![1] as TicketData;
       final fields = detail['fields'] as TicketData;
+      final closure = detail['closure'] as TicketData?;
+      final canClose = _can(
+        closure == null ? 'tickets.close' : 'tickets.edit_close_time',
+      );
+      final canSolve = _can('tickets.edit_solution_time');
       final catalog = records(options['catalog']);
       final assignees = records(options['assignees']);
       final portfolio = _entry(catalog, fields['portfolioId']);
@@ -94,10 +100,10 @@ class _TicketOperationsPanelState extends State<TicketOperationsPanel> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Estado: ${status?['name'] ?? _statuses[fields['status']] ?? 'Sin asignar'}',
+            'Estado: ${closure != null ? 'Cerrado' : status?['name'] ?? _statuses[fields['status']] ?? 'Sin asignar'}',
           ),
           Text('Portafolio: ${portfolio?['name'] ?? 'Sin asignar'}'),
-          if (portfolio != null)
+          if (portfolio != null && closure == null)
             Text(
               'Contacto: ${portfolio['contactMinutes']} min · Diagnóstico: ${portfolio['diagnosisMinutes']} min · '
               'Solución: ${portfolio['solutionMinutes']} min · ${portfolio['slaDays']} días referenciales',
@@ -109,6 +115,33 @@ class _TicketOperationsPanelState extends State<TicketOperationsPanel> {
             'Fecha de contacto: ${_dateLabel(context, fields['contactedAt'])}',
           ),
           Text('Fecha de inicio: ${_dateLabel(context, fields['startedAt'])}'),
+          if (fields['solvedAt'] != null)
+            Text(
+              'Fecha de solución: ${_dateLabel(context, fields['solvedAt'])}',
+            ),
+          if (fields['breakStart'] != null)
+            Text(
+              'Colación: ${_dateLabel(context, fields['breakStart'])} a ${_dateLabel(context, fields['breakEnd'])}',
+            ),
+          if (textField(fields, 'breakNote').isNotEmpty)
+            Text('Observación de colación: ${fields['breakNote']}'),
+          if (closure != null) ...[
+            Text(
+              'Fecha de cierre: ${_dateLabel(context, closure['closedAt'])}',
+            ),
+            Text('Confirmado: ${_dateLabel(context, closure['confirmedAt'])}'),
+            const SizedBox(height: 12),
+            Text('Horas', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Tiempo de atención: ${_duration(closure['elapsedSeconds'] as num)}',
+            ),
+            Text(
+              'SLA: ${_duration((closure['targetMinutes'] as num) * 60)} · ${closure['serviceName']}',
+            ),
+            Text(
+              'Cumplimiento: ${closure['metSla'] == true ? 'Cumple' : 'No cumple'}',
+            ),
+          ],
           const SizedBox(height: 12),
           Text('Requerimientos', style: Theme.of(context).textTheme.titleSmall),
           SelectableText(textField(fields, 'requirements')),
@@ -123,7 +156,7 @@ class _TicketOperationsPanelState extends State<TicketOperationsPanel> {
           Wrap(
             spacing: 8,
             children: [
-              if (canEdit || contact || start)
+              if (canEdit || contact || start || canSolve)
                 FilledButton(
                   onPressed: _busy
                       ? null
@@ -137,6 +170,8 @@ class _TicketOperationsPanelState extends State<TicketOperationsPanel> {
                               canEdit: canEdit,
                               canContact: contact,
                               canStart: start,
+                              canSolve: canSolve,
+                              closed: closure != null,
                             ),
                           );
                           if (result != null && mounted) {
@@ -144,6 +179,28 @@ class _TicketOperationsPanelState extends State<TicketOperationsPanel> {
                           }
                         },
                   child: const Text('Editar ficha'),
+                ),
+              if (canClose)
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          final closedAt = await showDialog<String>(
+                            context: context,
+                            builder: (_) => TicketCloseDialog(
+                              previous: closure?['closedAt'] as String?,
+                            ),
+                          );
+                          if (mounted && closedAt != null) {
+                            await _save('closure', {
+                              'revision': fields['revision'],
+                              'closedAt': closedAt,
+                            });
+                          }
+                        },
+                  child: Text(
+                    closure == null ? 'Cerrar ticket' : 'Corregir cierre',
+                  ),
                 ),
               if (widget.admin)
                 OutlinedButton(
@@ -205,12 +262,14 @@ class _TicketEditor extends StatefulWidget {
     required this.canEdit,
     required this.canContact,
     required this.canStart,
+    required this.canSolve,
+    required this.closed,
   });
 
   final TicketData fields;
   final List<TicketData> catalog;
   final List<TicketData> assignees;
-  final bool canEdit, canContact, canStart;
+  final bool canEdit, canContact, canStart, canSolve, closed;
 
   @override
   State<_TicketEditor> createState() => _TicketEditorState();
@@ -309,22 +368,24 @@ class _TicketEditorState extends State<_TicketEditor> {
                 _field('Título', 'title', 1),
                 _field('Requerimientos', 'requirements', 3),
                 _field('Observaciones', 'notes', 3),
-                _select(
-                  'Estado',
-                  'statusId',
-                  widget.catalog
-                      .where((entry) => entry['kind'] == 'status')
-                      .toList(),
-                  'name',
-                ),
-                _select(
-                  'Portafolio',
-                  'portfolioId',
-                  widget.catalog
-                      .where((entry) => entry['kind'] == 'service')
-                      .toList(),
-                  'name',
-                ),
+                if (!widget.closed)
+                  _select(
+                    'Estado',
+                    'statusId',
+                    widget.catalog
+                        .where((entry) => entry['kind'] == 'status')
+                        .toList(),
+                    'name',
+                  ),
+                if (!widget.closed)
+                  _select(
+                    'Portafolio',
+                    'portfolioId',
+                    widget.catalog
+                        .where((entry) => entry['kind'] == 'service')
+                        .toList(),
+                    'name',
+                  ),
                 _select(
                   'Cola',
                   'queueId',
@@ -345,6 +406,12 @@ class _TicketEditorState extends State<_TicketEditor> {
               ],
               _time('Fecha de contacto', 'contactedAt', widget.canContact),
               _time('Fecha de inicio', 'startedAt', widget.canStart),
+              _time('Fecha de solución', 'solvedAt', widget.canSolve),
+              if (widget.canEdit) ...[
+                _time('Inicio de colación', 'breakStart', true),
+                _time('Fin de colación', 'breakEnd', true),
+                _field('Observación de colación', 'breakNote', 2),
+              ],
             ],
           ),
         ),
@@ -478,6 +545,12 @@ String monthlyCode(TicketData ticket) {
   return '${months[(ticket['month'] as int) - 1]}${textField(ticket, 'monthlyNumber').padLeft(3, '0')}';
 }
 
+String _duration(num value) {
+  final seconds = value.ceil();
+  final remainder = seconds % 60;
+  return '${seconds ~/ 3600} h ${(seconds ~/ 60) % 60} min${remainder == 0 ? '' : ' $remainder s'}';
+}
+
 String _dateLabel(BuildContext context, Object? value) {
   if (value is! String) return 'Sin registrar';
   final date = DateTime.parse(value).toLocal();
@@ -510,6 +583,8 @@ Future<void> showOperationAudit(BuildContext context, String path) {
               'update': 'Edición',
               'link': 'Vinculación',
               'unlink': 'Vínculo quitado',
+              'closed': 'Cierre de ticket',
+              'close_corrected': 'Corrección de cierre',
             };
             return ListView(
               shrinkWrap: true,

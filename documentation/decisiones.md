@@ -10,7 +10,7 @@
 | Sincronización | Comienza desde una fecha elegida. El identificador de Gmail evita duplicados al repetir una consulta. Un correo operativo recibido tarde puede cambiar los correlativos derivados. |
 | Catálogos y calendario | Las instalaciones nuevas comienzan sin registros. El administrador crea y activa las opciones. Desactivar conserva las referencias y la auditoría. Las instalaciones anteriores conservan los registros que ya tengan. |
 | Área del cliente | La ficha consulta el área vigente del colaborador activo según su correo. El correo original se conserva. |
-| SLA | El cierre calcula horas hábiles desde la recepción y las compara con la duración de Solución del servicio. Las fechas operativas se registran manualmente en el MVP. |
+| SLA | El cierre compara el tiempo hábil desde la recepción hasta la fecha efectiva de cierre con las horas de Solución del servicio. Un resultado igual al objetivo cumple. La colación se registra para auditoría y no altera ese cálculo. El cierre conserva el calendario y el objetivo aplicados para que los cambios futuros de configuración no alteren sus resultados. Las correcciones de fecha recalculan con esos mismos insumos. |
 | Alojamiento | La web y la API se ofrecen dentro de la red corporativa, con acceso remoto mediante VPN. El equipo servidor requiere salida a Gmail. |
 | Android | Distribución interna de APK. Conservar el identificador y la firma entre versiones y aumentar el código de versión. |
 | Backend | ASP.NET Core sobre .NET 10 para ofrecer una API HTTP compartida y servir la compilación de Flutter Web desde el mismo origen en el equipo Windows. |
