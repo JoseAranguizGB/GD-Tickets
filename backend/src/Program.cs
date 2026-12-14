@@ -12,6 +12,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<AccessStore>();
 builder.Services.AddSingleton<TicketStore>();
+builder.Services.AddSingleton<OperationsStore>();
 if (builder.Configuration.GetValue<bool>("Gmail:Enabled") && args is not ["bootstrap-admin"])
 {
     builder.Services.AddSingleton(GmailSettings.Read(builder.Configuration));

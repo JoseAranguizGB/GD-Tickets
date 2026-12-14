@@ -19,8 +19,16 @@ Las próximas entregas agregarán aquí las instrucciones para acceder, buscar y
 3. Abrir una cuenta para conceder permisos o desactivarla. Una cuenta desactivada conserva su registro y pierde las sesiones vigentes. Si necesita una nueva contraseña, usar **Restablecer contraseña** en el menú de la cuenta. Esta acción emite otra temporal y revoca las sesiones vigentes.
 4. Abrir **Auditoría** para consultar actor, fecha, cuenta afectada y, cuando corresponda, estado y permisos anteriores y nuevos. Seleccionar **Cargar más** para consultar eventos anteriores.
 
-Los permisos de tickets quedan configurados en esta versión. Se aplicarán en las operaciones de tickets al incorporar la ficha. El administrador también puede cambiar su propia contraseña desde la pantalla de sesión.
+Los permisos de lectura, edición general, cambio de hora de contacto y cambio de fecha de inicio se aplican desde la ficha. El administrador también puede cambiar su propia contraseña desde la pantalla de sesión.
 
 ## Consultar tickets recibidos
 
 Selecciona **Tickets recibidos**. La bandeja ordena los correos por recepción, del más reciente al más antiguo. Selecciona un ticket para ver el remitente, asunto, cuerpo y adjuntos. Selecciona un archivo para descargarlo. El administrador y los operadores con **Ver tickets** tienen acceso a esta pantalla. La guía de [conexión a Gmail](gmail.md) explica cómo activar la sincronización.
+
+## Gestionar la ficha y los catálogos
+
+- En **Tickets recibidos**, busca por título, correo del cliente o número anual. Abre un ticket para ver su número mensual, su correlativo anual y el correo original.
+- Usa **Editar ficha** para seleccionar el portafolio y la cola, asignar un responsable, ajustar el título, los requerimientos y las observaciones, y cambiar el estado. Los permisos de contacto e inicio permiten registrar sus fechas por separado. Si la ficha cambió mientras la editabas, vuelve a abrirla antes de guardar.
+- Usa **Vincular ticket** para buscar y relacionar otro ticket. El vínculo aparece en ambos registros. El administrador puede consultar el **Historial de cambios** de la ficha.
+- En **Administración → Catálogos**, crea, edita o desactiva servicios, colas, áreas y colaboradores. Los tiempos de contacto, diagnóstico y solución se ingresan en minutos. Los días del SLA son referenciales. Registra el correo corporativo y el área del colaborador para que la ficha muestre el área por coincidencia con el remitente. Desactivar un servicio o una cola lo retira de las nuevas selecciones y conserva las asignaciones previas.
+- El cierre y el cálculo de cumplimiento se incorporarán en la fase de SLA.

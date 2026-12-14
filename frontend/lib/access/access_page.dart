@@ -223,7 +223,12 @@ class _AccessPageState extends State<AccessPage> {
           FilledButton(
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute<void>(builder: (_) => const InboxPage()),
+              MaterialPageRoute<void>(
+                builder: (_) => InboxPage(
+                  permissions: account.permissions,
+                  admin: account.role == 'admin',
+                ),
+              ),
             ),
             child: const Text('Tickets recibidos'),
           ),

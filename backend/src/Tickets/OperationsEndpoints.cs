@@ -1,0 +1,80 @@
+// Expone la ficha, las relaciones y el mantenimiento de catálogos con permisos independientes.
+internal static class TicketPermissions
+{
+    public static bool Can(Account account, string permission) =>
+        account.Role == "admin" || account.Permissions?.Contains(permission) == true;
+}
+
+internal static class OperationsEndpoints
+{
+    private static readonly HashSet<string> Kinds = ["service", "queue", "area", "collaborator"];
+
+    public static void MapTicketOperations(this RouteGroupBuilder tickets)
+    {
+        tickets.MapGet("/lookups", async (OperationsStore store) =>
+            Results.Ok(new { catalog = await store.CatalogAsync(null, true, false), assignees = await store.AssigneesAsync() }));
+        tickets.MapGet("/{id:guid}/operations", async (Guid id, OperationsStore store) =>
+            await store.DetailAsync(id) is { } detail ? Results.Ok(detail) : Results.NotFound());
+        tickets.MapPost("/{id:guid}/operations", async (Guid id, TicketOperations fields, HttpContext http,
+            OperationsStore store) =>
+        {
+            if (fields.Status is not ("open" or "pending" or "in_progress") ||
+                fields.Title is not { Length: <= 1000 } || fields.Notes is not { Length: <= 10000 } ||
+                fields.Requirements is not { Length: <= 4_000_000 })
+                return Results.BadRequest();
+            return Results.StatusCode(await store.SaveTicketAsync(id, fields, Actor(http)));
+        });
+        tickets.MapPost("/{id:guid}/links", async (Guid id, Relation request, HttpContext http, OperationsStore store) =>
+            TicketPermissions.Can(Actor(http), "tickets.edit")
+                ? Results.StatusCode(await store.LinkAsync(id, request.Other, request.Add, Actor(http).Id))
+                : Results.StatusCode(403));
+        tickets.MapGet("/{id:guid}/audit", async (Guid id, HttpContext http, OperationsStore store) =>
+            Actor(http).Role == "admin" ? Results.Ok(await store.AuditListAsync("ticket", id)) : Results.StatusCode(403));
+    }
+
+    public static void MapCatalogAdmin(this RouteGroupBuilder admin)
+    {
+        admin.MapGet("/catalog", async (string? kind, OperationsStore store) =>
+            kind is null || Kinds.Contains(kind)
+                ? Results.Ok(await store.CatalogAsync(kind, true, true)) : Results.BadRequest());
+        admin.MapPost("/catalog", (CatalogInput input, HttpContext http, OperationsStore store) =>
+            WriteCatalogAsync(Guid.NewGuid(), input, http, store, true));
+        admin.MapPost("/catalog/{id:guid}", (Guid id, CatalogInput input, HttpContext http, OperationsStore store) =>
+            WriteCatalogAsync(id, input, http, store, false));
+        admin.MapGet("/catalog/{id:guid}/audit", async (Guid id, OperationsStore store) =>
+            Results.Ok(await store.AuditListAsync("catalog", id)));
+    }
+
+    private static async Task<IResult> WriteCatalogAsync(Guid id, CatalogInput input, HttpContext http,
+        OperationsStore store, bool create)
+    {
+        var name = input.Name?.Trim();
+        var email = input.Email?.Trim().ToLowerInvariant();
+        if (input.Kind is not { } kind || !Kinds.Contains(kind) || string.IsNullOrWhiteSpace(name)
+            || name.Length > 240 || input.Detail?.Length > 4000 || input.Category?.Length > 160
+            || input.Surname?.Length > 160 || input.Rut?.Length > 30)
+            return Results.BadRequest();
+        if (kind == "service" && (input.ContactMinutes is not (>= 0 and <= 100000)
+            || input.DiagnosisMinutes is not (>= 0 and <= 100000)
+            || input.SolutionMinutes is not (> 0 and <= 100000) || input.SlaDays is not (>= 0 and <= 365)))
+            return Results.BadRequest();
+        if (kind == "collaborator" && (email is null || email.Length > 254 ||
+            !System.Net.Mail.MailAddress.TryCreate(email, out var address) || address.Address != email))
+            return Results.BadRequest();
+        var service = kind == "service";
+        var collaborator = kind == "collaborator";
+        var entry = new CatalogEntry(id, kind, name, input.Active, input.Detail?.Trim() ?? "", service ? input.Category?.Trim() ?? "" : "",
+            service ? input.ContactMinutes : null, service ? input.DiagnosisMinutes : null,
+            service ? input.SolutionMinutes : null, service ? input.SlaDays : null,
+            collaborator ? input.Surname?.Trim() ?? "" : "", collaborator ? input.Rut?.Trim() ?? "" : "",
+            collaborator ? email : null, collaborator ? input.AreaId : null);
+        var result = await store.SaveCatalogAsync(entry, Actor(http).Id, create);
+        return result is 200 or 201 ? Results.Json(entry, statusCode: result) : Results.StatusCode(result);
+    }
+
+    private static Account Actor(HttpContext http) => (Account)http.Items[typeof(Account)]!;
+    internal sealed record Relation(Guid Other, bool Add);
+    internal sealed record CatalogInput(string? Kind, string? Name, bool Active, string? Detail, string? Category,
+        int? ContactMinutes, int? DiagnosisMinutes, int? SolutionMinutes, int? SlaDays, string? Surname, string? Rut,
+        string? Email, Guid? AreaId);
+}

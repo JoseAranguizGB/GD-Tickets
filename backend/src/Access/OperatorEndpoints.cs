@@ -28,6 +28,7 @@ internal static class OperatorEndpoints
             return await next(context);
         });
 
+        admin.MapCatalogAdmin();
         admin.MapGet("/operators", async (AccessStore store) => Results.Ok(await store.ListOperatorsAsync()));
         admin.MapPost("/operators", CreateAsync);
         admin.MapPost("/operators/{id:guid}", UpdateAsync);
