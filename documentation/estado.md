@@ -56,3 +56,20 @@ Disponible para revisión. Agregué el panel de administración, el alta de oper
 | Chrome con PostgreSQL aislado | Creé un operador desde el formulario de escritorio. A 390 píxeles se mostró como activo y sin permisos, y la auditoría mostró el alta y su actor. |
 
 La base oficial se preparará con las mismas migraciones al desplegar. Los permisos de tickets quedaron disponibles para asignar y se aplicarán a las operaciones de la ficha al implementarlas. El restablecimiento del administrador por correo y la prueba con HTTPS corporativo siguen pendientes.
+
+## Fase 2.1 · Sincronización de Gmail
+
+Implementé la lectura de Recibidos, el almacenamiento del MIME original y sus adjuntos en PostgreSQL, y una bandeja web con acceso controlado.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| `dotnet build backend/src/GdTickets.Api.csproj` | Compilación correcta, 0 advertencias y 0 errores. |
+| `psql -v ON_ERROR_STOP=1 -f database/migrations/003_gmail_intake.sql` | Migración aplicada después de 001 y 002 en PostgreSQL 16 aislado. |
+| Gmail simulado con el transporte HTTP de la API | Dos páginas por ciclo. Importé el primer correo, omití su respuesta y un hilo anterior al corte. El primer ciclo ingresó un ticket. El siguiente ingresó cero. Asunto, remitente, cuerpo y bytes del adjunto coincidieron. |
+| `GET /api/access/tickets/` y descarga del adjunto | Comprobé HTTP 401 sin sesión y 403 para un operador sin permiso. El administrador consultó el detalle y descargó el adjunto con HTTP 200. |
+| `flutter analyze --no-pub` | Sin hallazgos tras corregir un aviso de estilo. |
+
+| `flutter build web --no-web-resources-cdn --no-pub` | Compilación correcta. Flutter volvió a emitir el aviso de la fuente CupertinoIcons. |
+| Chrome con PostgreSQL aislado | Inicié sesión, abrí la bandeja y consulté el correo simulado. Revisé en 390 píxeles el remitente, el cuerpo y el acceso al adjunto. |
+
+La prueba con un buzón Google Workspace autorizado queda pendiente. La [guía de conexión](gmail.md) documenta la configuración, la prueba y la recuperación tras un reinicio.

@@ -13,11 +13,13 @@ class SessionAccount {
     required this.email,
     required this.role,
     required this.mustChangePassword,
+    required this.permissions,
   });
 
   final String email;
   final String role;
   final bool mustChangePassword;
+  final Set<String> permissions;
 }
 
 class OperatorAccount {
@@ -136,6 +138,7 @@ class AccessApi {
       email: data['email'] as String,
       role: data['role'] as String,
       mustChangePassword: data['mustChangePassword'] as bool,
+      permissions: Set<String>.from(data['permissions'] as List? ?? []),
     );
   }
 

@@ -26,6 +26,7 @@ internal static class AccessEndpoints
         access.MapPost("/logout", LogoutAsync);
         access.MapPost("/password", ChangePasswordAsync);
         access.MapOperators();
+        access.MapTicketInbox();
     }
 
     private static async Task<IResult> LoginAsync(LoginRequest request, HttpContext http, AccessStore store)

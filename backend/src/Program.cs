@@ -11,6 +11,16 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<AccessStore>();
+builder.Services.AddSingleton<TicketStore>();
+if (builder.Configuration.GetValue<bool>("Gmail:Enabled") && args is not ["bootstrap-admin"])
+{
+    builder.Services.AddSingleton(GmailSettings.Read(builder.Configuration));
+    builder.Services.AddHttpClient("GmailReadOnly", http =>
+        http.BaseAddress = new Uri("https://gmail.googleapis.com/gmail/v1/users/me/"));
+    builder.Services.AddSingleton(services => GmailIntake.Create(services.GetRequiredService<GmailSettings>(),
+        services.GetRequiredService<TicketStore>(), services.GetRequiredService<IHttpClientFactory>().CreateClient("GmailReadOnly")));
+    builder.Services.AddHostedService<GmailPolling>();
+}
 await using var app = builder.Build();
 
 if (args is ["bootstrap-admin"])
