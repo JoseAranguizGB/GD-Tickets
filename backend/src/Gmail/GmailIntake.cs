@@ -11,7 +11,8 @@ internal sealed record IncomingMail(string MessageId, string ThreadId, DateTime 
     string SenderName, string SenderEmail, string Subject, string Text, byte[] Raw, List<MailFile> Files);
 internal sealed record MailFile(string Name, byte[] Bytes);
 
-internal sealed record GmailSettings(string Mailbox, string KeyFile, DateTimeOffset Since, int PollMinutes)
+internal sealed record GmailSettings(string Mailbox, string KeyFile, DateTimeOffset Since, int PollMinutes,
+    bool PersonalOAuth = false, string? RequiredLabel = null, string? TokenFile = null)
 {
     public static GmailSettings Read(IConfiguration config)
     {
@@ -23,7 +24,17 @@ internal sealed record GmailSettings(string Mailbox, string KeyFile, DateTimeOff
             config.GetValue("Gmail:PollMinutes", 5) is not (>= 1 and <= 60))
             throw new InvalidOperationException("Revisa Gmail:Mailbox, Gmail:KeyFile, Gmail:Since y Gmail:PollMinutes.");
 
-        return new GmailSettings(mailbox, keyFile, since, config.GetValue("Gmail:PollMinutes", 5));
+        var mode = config["Gmail:AuthMode"] ?? "ServiceAccount";
+        if (mode is not ("ServiceAccount" or "PersonalOAuth"))
+            throw new InvalidOperationException("Gmail:AuthMode debe ser ServiceAccount o PersonalOAuth.");
+        var personal = mode == "PersonalOAuth";
+        var label = config["Gmail:RequiredLabel"]?.Trim();
+        var tokenFile = config["Gmail:TokenFile"];
+        if (personal && (string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(tokenFile)
+            || !mailbox.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase) || mailbox.Contains('+')))
+            throw new InvalidOperationException("Para Gmail personal configura la dirección principal @gmail.com, una etiqueta de prueba y Gmail:TokenFile.");
+        return new GmailSettings(mailbox, keyFile, since, config.GetValue("Gmail:PollMinutes", 5), personal,
+            string.IsNullOrEmpty(label) ? null : label, tokenFile);
     }
 }
 
@@ -32,27 +43,44 @@ internal sealed class GmailIntake(HttpClient client, Func<CancellationToken, Tas
 {
     public static GmailIntake Create(GmailSettings settings, TicketStore store, HttpClient client)
     {
-        var credential = CredentialFactory.FromFile<ServiceAccountCredential>(settings.KeyFile)
-            .ToGoogleCredential().CreateScoped("https://www.googleapis.com/auth/gmail.readonly")
-            .CreateWithUser(settings.Mailbox);
-        return new GmailIntake(client, ct => ((ITokenAccess)credential).GetAccessTokenForRequestAsync(cancellationToken: ct),
+        var credential = settings.PersonalOAuth
+            ? GmailPersonalOAuth.Load(settings)
+            : (ITokenAccess)CredentialFactory.FromFile<ServiceAccountCredential>(settings.KeyFile)
+                .ToGoogleCredential().CreateScoped(GmailPersonalOAuth.ReadOnlyScope).CreateWithUser(settings.Mailbox);
+        return new GmailIntake(client, ct => credential.GetAccessTokenForRequestAsync(cancellationToken: ct),
             settings, store);
     }
 
     public async Task<int> SyncAsync(CancellationToken ct)
     {
+        string? requiredLabelId = null;
+        if (settings.RequiredLabel is { } labelName)
+        {
+            var labels = await GetAsync<LabelList>("labels?fields=labels(id,name,type)", ct);
+            requiredLabelId = labels?.Labels?.FirstOrDefault(label => label.Type == "user" &&
+                string.Equals(label.Name, labelName, StringComparison.Ordinal))?.Id;
+            if (string.IsNullOrWhiteSpace(requiredLabelId))
+                throw new InvalidOperationException("La etiqueta requerida no existe. No se importó correo.");
+        }
+        else if (settings.PersonalOAuth)
+        {
+            throw new InvalidOperationException("La prueba personal requiere una etiqueta.");
+        }
+
         var inserted = 0;
         string? pageToken = null;
         var visited = new HashSet<string>(StringComparer.Ordinal);
         do
         {
-            var query = new Dictionary<string, string?>
+            var query = new List<KeyValuePair<string, string?>>
             {
-                ["labelIds"] = "INBOX",
-                ["maxResults"] = "100",
-                ["q"] = FormattableString.Invariant($"after:{settings.Since.ToUnixTimeSeconds() - 1}"),
-                ["pageToken"] = pageToken
+                new("labelIds", "INBOX"),
+                new("maxResults", "100"),
+                new("q", FormattableString.Invariant($"after:{settings.Since.ToUnixTimeSeconds() - 1}")),
+                new("pageToken", pageToken)
             };
+            if (requiredLabelId is not null)
+                query.Add(new("labelIds", requiredLabelId));
             var page = await GetAsync<MessagePage>(QueryHelpers.AddQueryString("messages", query), ct)
                 ?? throw new InvalidOperationException("Gmail devolvió una lista vacía de respuesta.");
             foreach (var item in page.Messages ?? [])
@@ -65,6 +93,7 @@ internal sealed class GmailIntake(HttpClient client, Func<CancellationToken, Tas
                 var first = thread?.Messages?.OrderBy(x => ParseDate(x.InternalDate))
                     .ThenBy(x => x.Id, StringComparer.Ordinal).FirstOrDefault();
                 if (first is null || first.LabelIds?.Contains("INBOX") != true ||
+                    (requiredLabelId is not null && !first.LabelIds.Contains(requiredLabelId)) ||
                     ParseDate(first.InternalDate) < settings.Since.UtcDateTime)
                     continue;
 
@@ -130,6 +159,8 @@ internal sealed class GmailIntake(HttpClient client, Func<CancellationToken, Tas
     }
 
     private static string Clean(string? value) => value?.Replace("\0", "") ?? "";
+    private sealed record LabelList(GmailLabel[]? Labels);
+    private sealed record GmailLabel(string Id, string Name, string Type);
     private sealed record MessagePage(MessageReference[]? Messages, string? NextPageToken);
     private sealed record MessageReference(string Id, string ThreadId);
     private sealed record ThreadResult(ThreadMessage[]? Messages);

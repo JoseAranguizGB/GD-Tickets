@@ -1,8 +1,12 @@
 # Conectar Gmail a GD-Tickets
 
+## Elegir el tipo de conexión
+
+Para probar con una cuenta personal @gmail.com, sigue la [guía de Gmail personal](gmail-personal.md). Esta página es para el buzón corporativo y la delegación administrada por jefatura. La cuenta con la que jefatura entra a Admin Console es independiente del buzón de Soporte TI que se configura en GD-Tickets.
+
 ## Antes de empezar
 
-Para la primera prueba, usa un **buzón separado de Google Workspace con Gmail activo** y envíale únicamente un correo ficticio. Quien configura el proyecto necesita permisos en Google Cloud. Quien pulsa **Autorizar** en la consola de Workspace debe ser **superadministrador de Workspace**. La misma persona puede hacer ambas partes si tiene los dos accesos. [Credenciales de Google Workspace](https://developers.google.com/workspace/guides/create-credentials)
+La primera prueba se hará con Gmail personal. Para conectar después el buzón principal de **Soporte TI**, confirma su dirección exacta, acuerda un corte reciente y empieza con un correo ficticio. Quien configura el proyecto necesita permisos en Google Cloud. Quien pulsa **Autorizar** en la consola de Workspace debe ser **superadministrador de Workspace**. La misma persona puede hacer ambas partes si tiene los dos accesos. [Credenciales de Google Workspace](https://developers.google.com/workspace/guides/create-credentials)
 
 **Permiso solicitado** `https://www.googleapis.com/auth/gmail.readonly`. Permite leer mensajes y adjuntos, y no permite enviar, borrar, cambiar etiquetas ni marcar mensajes como leídos. GD-Tickets consulta Recibidos del buzón indicado en su configuración y guarda una copia de los correos que coincidan. [Alcances de Gmail API](https://developers.google.com/workspace/gmail/api/auth/scopes)
 
@@ -47,7 +51,7 @@ Para continuar, jefatura debe confirmar al equipo:
 
 | Dato | Qué necesitamos |
 | --- | --- |
-| Buzón | Dirección exacta de la cuenta de Gmail de prueba de Workspace. |
+| Buzón | Dirección exacta del buzón corporativo de Soporte TI. |
 | Proyecto y cliente | ID del proyecto y el ID de cliente numérico. Sirven para identificar la autorización. |
 | Permiso | Confirmación de que el cliente figura autorizado con `gmail.readonly` como único alcance. |
 | Credencial | Ruta local del JSON en el notebook una vez entregado por el canal seguro. No hace falta mostrar su contenido ni entregar la contraseña del buzón o de jefatura. |
@@ -58,7 +62,8 @@ Para continuar, jefatura debe confirmar al equipo:
 Aplica primero las migraciones de PostgreSQL descritas en el README. En la misma sesión que usas para iniciar el backend, configura estas variables. Reemplaza la fecha y la hora por el corte acordado y usa el desfase UTC que corresponda, como -03:00 en el ejemplo.
 
 ```powershell
-$env:Gmail__Mailbox = 'buzon-de-prueba@example.com'
+$env:Gmail__AuthMode = 'ServiceAccount'
+$env:Gmail__Mailbox = 'soporte-ti@miempresa.cl'
 $env:Gmail__KeyFile = 'C:\ruta-privada\cuenta-de-servicio.json'
 $env:Gmail__Since = 'AAAA-MM-DDTHH:mm:ss-03:00'
 $env:Gmail__PollMinutes = '5'
@@ -66,6 +71,10 @@ $env:Gmail__Enabled = 'true'
 ```
 
 Al iniciar, la API consulta inmediatamente Gmail. Cada ciclo revisa Recibidos desde la fecha elegida, conserva el primer mensaje del hilo cuando cumple el filtro y omite los hilos ya guardados. Usa la fecha de recepción de Gmail para ordenar la bandeja. Cada correo y sus adjuntos se guardan juntos. Al reiniciar o repetir un ciclo, los IDs de Gmail impiden duplicados. El alcance actual revisa mensajes que siguen en Recibidos durante la consulta.
+
+Si antes usaste Gmail personal en esa misma consola, inicia una sesión nueva de PowerShell antes de aplicar esta configuración. Para admitir todos los mensajes nuevos de Recibidos, deja `Gmail__RequiredLabel` sin configurar. Si quieres limitar la entrada a una etiqueta corporativa, indica su nombre exacto. El correo debe seguir en Recibidos en ambos casos.
+
+Para iniciar con el buzón principal, acuerda un corte reciente y envía un correo ficticio nuevo después de ese instante. El filtro temporal y la etiqueta, si se usa, limitan la importación de GD-Tickets. El alcance de Google sigue siendo de solo lectura del buzón delegado.
 
 ## Comprobar el resultado
 
