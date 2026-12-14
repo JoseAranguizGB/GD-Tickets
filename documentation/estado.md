@@ -139,3 +139,18 @@ Implementé el tablero que se muestra al administrador al iniciar sesión. El pe
 | Chrome | El tablero abrió al iniciar sesión. Cambié de Mes a Año y confirmé que se consultó el período anual. Revisé el resultado a 1280 y 390 píxeles. |
 
 La validación se hizo en PostgreSQL temporal. La prueba integral en el notebook queda descrita en la [fase 4.3 del plan](plan.md).
+
+## Fase 4.2 · Exportación a Excel
+
+Implementé la descarga XLSX desde el tablero del administrador. Permite seleccionar un intervalo de recepción y elegir y ordenar las 18 columnas operativas. Esta subfase no agrega migraciones.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| `dotnet build backend/src/GdTickets.Api.csproj` y `flutter analyze --no-pub` | Compilación del backend sin errores ni advertencias. Análisis Flutter sin hallazgos. |
+| `flutter build web --no-pub --no-web-resources-cdn --no-wasm-dry-run` | Compilación web correcta. Se repitió el aviso de CupertinoIcons. |
+| `GET /api/access/admin/export/columns` y `POST /api/access/admin/export` | 18 columnas disponibles. Descargué archivos con todas las columnas, un orden parcial y un rango vacío. El rango respetó ambos límites en hora de Santiago y conservó los correlativos del período completo. |
+| Permisos y validación | HTTP 401 sin sesión, 403 para operador con lectura de tickets o POST sin el encabezado requerido, y 400 para rango invertido o selección inválida, duplicada o vacía. |
+| Archivos abiertos con lector XLSX | Verifiqué encabezados, grupos HORAS, filtro, fechas nativas y duraciones de 30 y 36 horas. Comprobé texto literal con signos de fórmula, manejo de texto largo, saltos de línea y celdas vacías en tickets sin cerrar. Revisé una vista previa del archivo parcial. |
+| Chrome | Quité la selección, marqué Número y Ticket, los reordené y descargué el archivo. Abrí la descarga y verifiqué los encabezados Ticket y Número, cuatro tickets del rango y los ceros iniciales. Revisé el selector a 1280 y 390 píxeles. |
+
+Usé PostgreSQL temporal y correos ficticios. La prueba en el notebook con un buzón autorizado se realizará en la fase 4.3.

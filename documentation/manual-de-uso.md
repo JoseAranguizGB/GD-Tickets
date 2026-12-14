@@ -56,3 +56,12 @@ El tablero se abre al iniciar sesión como administrador. Usa **Mes**, **Año** 
 **Recibidos** es el total del período. **Cerrados** y **Sin cerrar** muestran la situación actual de esos tickets. El porcentaje de cumplimiento se calcula sobre los cierres evaluados. Si el período queda vacío, el tablero muestra cero tickets.
 
 Desde el mismo tablero puedes abrir **Tickets recibidos** o **Administración**. El menú de cuenta permite cambiar la contraseña o cerrar sesión.
+
+## Exportar un respaldo a Excel
+
+1. En el tablero del administrador, selecciona **Exportar a Excel**. Se propone el rango de recepción que estabas consultando. Puedes cambiarlo en la pantalla de exportación.
+2. Marca las columnas que quieras incluir. Usa las flechas de cada fila para cambiar el orden en que aparecerán en el archivo. El botón de descarga indica cuántas columnas seleccionaste.
+3. Selecciona **Descargar XLSX**. Las fechas usan hora de Santiago. Las duraciones se pueden sumar en Excel y muestran las horas acumuladas, incluso al superar las 24 horas. Los correlativos conservan los ceros iniciales.
+4. Si no hay tickets en el rango, el archivo contiene los encabezados elegidos. Puedes guardar la descarga en la carpeta compartida del equipo.
+
+El grupo **HORAS** identifica las columnas de Tiempo de atención, SLA y Cumplimiento cuando están seleccionadas. Si las separas con otras columnas, el grupo se muestra por tramo. Los textos que exceden el tamaño de una celda terminan en puntos suspensivos. Los saltos de línea por encima del límite se muestran como espacios. El contenido original sigue disponible en la ficha. [Límites de Excel](https://support.microsoft.com/en-us/excel/excel-specifications-and-limits?re=true)
