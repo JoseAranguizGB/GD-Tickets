@@ -48,3 +48,11 @@ Selecciona **Tickets recibidos**. La bandeja ordena los correos por recepción, 
 4. Usa **Corregir cierre** si tienes permiso para cambiar la fecha efectiva de un ticket cerrado. El cálculo usa el calendario y el objetivo que quedaron guardados en ese cierre. La confirmación original se conserva y el historial registra el ajuste.
 
 El tiempo de atención suma las horas hábiles entre la recepción y el cierre. Si es igual o inferior al objetivo de Solución, se muestra **Cumple**. Las fechas de contacto, inicio y solución son operativas. La colación se registra para auditoría y la jornada configurada se cuenta completa.
+
+## Consultar el tablero de tickets
+
+El tablero se abre al iniciar sesión como administrador. Usa **Mes**, **Año** o **Rango** para elegir el período. El botón de fecha permite elegir otro mes, año o intervalo. Ambos extremos cuentan según la fecha de recepción en la zona de Santiago.
+
+**Recibidos** es el total del período. **Cerrados** y **Sin cerrar** muestran la situación actual de esos tickets. El porcentaje de cumplimiento se calcula sobre los cierres evaluados. Si el período queda vacío, el tablero muestra cero tickets.
+
+Desde el mismo tablero puedes abrir **Tickets recibidos** o **Administración**. El menú de cuenta permite cambiar la contraseña o cerrar sesión.

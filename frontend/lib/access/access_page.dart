@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../inbox/inbox_page.dart';
+import '../reports/dashboard_page.dart';
 
 import 'access_api.dart';
 import 'admin_page.dart';
@@ -103,6 +104,28 @@ class _AccessPageState extends State<AccessPage> {
   @override
   Widget build(BuildContext context) {
     final account = _account;
+    if (account != null &&
+        account.role == 'admin' &&
+        !account.mustChangePassword) {
+      return DashboardPage(
+        email: account.email,
+        openTickets: () => Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                InboxPage(permissions: account.permissions, admin: true),
+          ),
+        ),
+        openAdmin: () => Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(builder: (_) => AdminPage(api: _api)),
+        ),
+        changePassword: () => _changePassword(account),
+        signOut: _signOut,
+        busy: _busy,
+        error: _error,
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('GD-Tickets')),
       body: SafeArea(
