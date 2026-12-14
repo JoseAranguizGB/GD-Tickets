@@ -124,3 +124,18 @@ Implementé la fecha efectiva de cierre, la confirmación auditada, el resultado
 | Chrome | Cerré el segundo ticket desde el formulario. Verifiqué HTTP 204 y revisé en 1280 y 390 píxeles la fecha efectiva, la confirmación, el tiempo de atención, el objetivo y el resultado. |
 
 Las pruebas usaron bases aisladas. El README y la guía de PostgreSQL indican cómo preparar una base nueva y qué agrega la migración 007.
+
+## Fase 4.1 · Tablero administrativo
+
+Implementé el tablero que se muestra al administrador al iniciar sesión. El período usa la fecha de recepción en Santiago. Los recuentos reflejan el estado y cumplimiento actuales de esa selección. Esta subfase no agrega migraciones.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| `dotnet build backend/src/GdTickets.Api.csproj` y `flutter analyze --no-pub` | Compilación del backend sin errores ni advertencias. Análisis Flutter sin hallazgos. |
+| `flutter build web --no-pub --no-web-resources-cdn --no-wasm-dry-run` | Compilación web correcta. Se repitió el aviso de CupertinoIcons. |
+| `GET /api/access/admin/dashboard?from=2026-12-01&until=2026-12-31` con datos sintéticos | 5 recibidos, 3 sin cerrar, 2 cerrados, 1 que cumple y 1 que no cumple. Un estado inactivo con tickets siguió apareciendo en el desglose. |
+| Límites y períodos de recepción | Comprobé los límites de noviembre, diciembre y enero en hora de Santiago, el acumulado anual y un período sin tickets. Los cierres registrados en enero se contaron en diciembre cuando la recepción fue en diciembre. |
+| Acceso y entradas inválidas | HTTP 401 sin sesión, HTTP 403 para operador con lectura de tickets y HTTP 400 para un rango invertido o incompleto. |
+| Chrome | El tablero abrió al iniciar sesión. Cambié de Mes a Año y confirmé que se consultó el período anual. Revisé el resultado a 1280 y 390 píxeles. |
+
+La validación se hizo en PostgreSQL temporal. La prueba integral en el notebook queda descrita en la [fase 4.3 del plan](plan.md).

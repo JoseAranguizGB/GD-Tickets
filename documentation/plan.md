@@ -10,3 +10,13 @@
 | 5. Evolución posterior al MVP | 5.1 Android. 5.2 Importación histórica y automatizaciones. | Los criterios se detallarán al iniciar cada subfase. |
 
 En cada subfase funcional, validar el flujo en la interfaz junto con el backend y registrar el resultado en [estado.md](estado.md).
+
+## Prueba integral en el notebook
+
+En la fase 4.3, después de validar la exportación de la fase 4.2, se ensayará el flujo completo en el equipo de desarrollo. Antes de modificar PostgreSQL, confirmaremos el destino y los permisos. Partiremos de una base de desarrollo separada.
+
+1. Crear el rol y la base, aplicar las migraciones, crear el administrador inicial e iniciar la aplicación.
+2. Configurar un servicio SLA, una jornada y un operador con permisos de prueba.
+3. Configurar un buzón de prueba autorizado, enviar un correo con adjunto y comprobar que se genera un solo ticket.
+4. Editar la ficha, cerrar el ticket, revisar el cálculo de SLA y comprobar su aparición en el tablero.
+5. Exportar el rango y las columnas elegidas a Excel, y registrar los resultados. La prueba con Gmail real requiere la cuenta autorizada indicada en la [guía de Gmail](gmail.md).

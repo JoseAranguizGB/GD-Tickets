@@ -21,6 +21,8 @@ La tabla indica qué se guarda en cada ruta. Las carpetas marcadas como prevista
 | `backend/src/` | Código de la API, autenticación y permisos, tickets, SLA, auditoría, integración con Gmail, dashboard y exportación. |
 | `backend/src/Gmail/` | Ingreso del correo, almacenamiento del original y consulta de sus adjuntos. |
 | `backend/src/Tickets/` | Ficha, catálogos, permisos operativos, relaciones y auditoría de cambios. |
+| `backend/src/Reports/` | Indicadores administrativos por fecha de recepción. |
+| `frontend/lib/reports/` | Tablero administrativo y selección de períodos. |
 | `frontend/lib/inbox/` | Bandeja, ficha del ticket y cliente HTTP para su operación. |
 | `backend/tests/` | Prevista. Pruebas del backend y de integración. |
 | `database/` | Migraciones de PostgreSQL y datos iniciales reproducibles que carezcan de secretos o datos personales. |
