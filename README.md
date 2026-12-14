@@ -73,6 +73,13 @@ La [guía de PostgreSQL](documentation/postgresql.md) contiene las consultas par
    dotnet run --project backend/src/GdTickets.Api.csproj -- bootstrap-admin
    ```
 
+
+   Ejecuta el comando en una ventana de PowerShell interactiva, desde la raíz del repositorio y en la misma sesión donde configuraste la conexión. La contraseña de la cadena de conexión corresponde al rol `gd_tickets_dev_app`.
+
+   1. En **Base de datos de destino**, comprueba que aparece `gd_tickets_dev`. En **Escribe el nombre de la base para confirmar**, escribe exactamente ese nombre y pulsa Enter.
+   2. En **Correo del administrador**, escribe el correo que usarás para iniciar sesión en GD-Tickets y pulsa Enter.
+   3. En **Contraseña**, escribe la contraseña nueva del aplicativo y pulsa Enter. La consola no muestra caracteres ni asteriscos mientras escribes. En **Confirma la contraseña**, repítela y pulsa Enter.
+   4. Espera **Administrador inicial creado.** Si aparece **Ya se creó el administrador inicial en esta base**, comprueba a qué base te conectaste y usa la cuenta inicial existente. Si aparece otro error, conserva el mensaje sin incluir contraseñas ni la cadena de conexión.
 ### Compilar y abrir la web
 
 ```powershell
