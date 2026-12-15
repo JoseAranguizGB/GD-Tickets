@@ -72,7 +72,7 @@ Implementé la lectura de Recibidos, el almacenamiento del MIME original y sus a
 | `flutter build web --no-web-resources-cdn --no-pub` | Compilación correcta. Flutter volvió a emitir el aviso de la fuente CupertinoIcons. |
 | Chrome con PostgreSQL aislado | Inicié sesión, abrí la bandeja y consulté el correo simulado. Revisé en 390 píxeles el remitente, el cuerpo y el acceso al adjunto. |
 
-La prueba con un buzón Google Workspace autorizado queda pendiente. La [guía de conexión](gmail.md) documenta la configuración, la prueba y la recuperación tras un reinicio.
+La prueba con un buzón Google Workspace autorizado queda pendiente. La [guía para jefatura](gmail.md) documenta la preparación del cliente OAuth de Soporte TI.
 
 ## Fase 2.2 · Ficha, catálogos y relaciones
 
@@ -185,4 +185,4 @@ El responsable verificó PostgreSQL 16.16 en el puerto 5432, creó el rol y la b
 
 El alta inicial encontró un bloqueo de la DLL en la compilación habitual (MSB3027 y MSB3021). Repetimos con `dotnet build backend/src/GdTickets.Api.csproj -o $salidaAdmin` y ejecutamos `dotnet (Join-Path $salidaAdmin 'GdTickets.Api.dll') bootstrap-admin`. PostgreSQL devolvió 28P01 al recibir la contraseña nueva del aplicativo como credencial de conexión. Confirmamos el rol en psql y usamos su contraseña existente para conectar. El responsable completó el alta con una contraseña nueva para la web y recibió **Administrador inicial creado.**
 
-El responsable compiló la web con `flutter build web --no-web-resources-cdn`, la copió a `backend/src/wwwroot` e inició la DLL aislada en el puerto 5080 con Gmail desactivado. Confirmó inicio de sesión y navegación. Quedan pendientes la importación real, las acciones de tickets, el cierre y la exportación. El siguiente paso es preparar el consentimiento de prueba descrito en [gmail-personal.md](gmail-personal.md).
+El responsable compiló la web con `flutter build web --no-web-resources-cdn`, la copió a `backend/src/wwwroot` e inició la DLL aislada en el puerto 5080 con Gmail desactivado. Confirmó inicio de sesión y navegación. Quedan pendientes la importación real, las acciones de tickets, el cierre y la exportación. El siguiente paso es preparar el cliente OAuth corporativo descrito en [gmail.md](gmail.md) y adaptar GD-Tickets al consentimiento del buzón de Soporte TI.

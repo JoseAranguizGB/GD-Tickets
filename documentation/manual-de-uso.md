@@ -23,7 +23,7 @@ Los permisos de lectura, edición general, cambio de hora de contacto y cambio d
 
 ## Consultar tickets recibidos
 
-Selecciona **Tickets recibidos**. La bandeja ordena los correos por recepción, del más reciente al más antiguo. Selecciona un ticket para ver el remitente, asunto, cuerpo y adjuntos. Selecciona un archivo para descargarlo. El administrador y los operadores con **Ver tickets** tienen acceso a esta pantalla. La guía de [conexión a Gmail](gmail.md) explica cómo activar la sincronización.
+Selecciona **Tickets recibidos**. La bandeja ordena los correos por recepción, del más reciente al más antiguo. Selecciona un ticket para ver el remitente, asunto, cuerpo y adjuntos. Selecciona un archivo para descargarlo. El administrador y los operadores con **Ver tickets** tienen acceso a esta pantalla. La preparación del cliente de Soporte TI se explica en [gmail.md](gmail.md). Para activar una prueba con Gmail personal, consulta [gmail-personal.md](gmail-personal.md).
 
 ## Gestionar la ficha y los catálogos
 

@@ -55,4 +55,4 @@ Si actualizas el frontend, recompílalo y copia la salida siguiendo el [README](
 
 ## Validación pendiente con Gmail real
 
-El ensayo usó respuestas Gmail simuladas para pasar el correo original y su adjunto por el código de importación, persistencia y deduplicación. La prueba con un buzón autorizado de Google Workspace y el despliegue corporativo quedan pendientes. Cuando el buzón esté disponible, mantén la base separada, configura una fecha de corte para el correo de prueba y sigue la [guía de Gmail](gmail.md).
+El ensayo usó respuestas Gmail simuladas para pasar el correo original y su adjunto por el código de importación, persistencia y deduplicación. La prueba con un buzón autorizado de Google Workspace y el despliegue corporativo quedan pendientes. La preparación del cliente corporativo está en [gmail.md](gmail.md). La prueba de importación queda pendiente de la adaptación y el consentimiento de Soporte TI. La prueba con una cuenta personal está en [gmail-personal.md](gmail-personal.md).

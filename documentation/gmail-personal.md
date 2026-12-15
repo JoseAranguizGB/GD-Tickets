@@ -1,6 +1,6 @@
 # Probar GD-Tickets con Gmail personal
 
-Usa esta guía en Windows para una prueba local con tu cuenta personal. Google pedirá consentimiento de solo lectura para el buzón. GD-Tickets exigirá una etiqueta personalizada y una fecha de corte, y solo descargará el correo original si tiene esa etiqueta y está en Recibidos. El filtro limita lo que importa la app. El permiso de Google permite leer el buzón de la cuenta que da su consentimiento. [OAuth de escritorio](https://developers.google.com/identity/protocols/oauth2/native-app) · [Alcances de Gmail](https://developers.google.com/workspace/gmail/api/auth/scopes)
+Esta guía es para pruebas locales en Windows con una cuenta personal @gmail.com. Para preparar el cliente corporativo con jefatura, usa [gmail.md](gmail.md). Google pedirá consentimiento de solo lectura para el buzón. GD-Tickets exigirá una etiqueta personalizada y una fecha de corte, y solo descargará el correo original si tiene esa etiqueta y está en Recibidos. El filtro limita lo que importa la app. El permiso de Google permite leer el buzón de la cuenta que da su consentimiento. [OAuth de escritorio](https://developers.google.com/identity/protocols/oauth2/native-app) · [Alcances de Gmail](https://developers.google.com/workspace/gmail/api/auth/scopes)
 
 ## Preparar la etiqueta de prueba
 
