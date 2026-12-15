@@ -100,3 +100,7 @@ Abrir [GD-Tickets local](http://127.0.0.1:5080/). Ingresar con el administrador 
 ## Integración de Gmail
 
 Para habilitar la sincronización, consulta la [guía de Gmail personal para pruebas locales](documentation/gmail-personal.md) o la [guía de Gmail corporativo para jefatura](documentation/gmail.md).
+
+## Continuar el desarrollo desde otro equipo
+
+Consulta [continuidad.md](documentation/continuidad.md) para recuperar el contexto del proyecto, preparar el entorno y retomar las pruebas pendientes.
