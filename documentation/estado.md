@@ -178,3 +178,11 @@ Agregué el modo OAuth de escritorio y su [guía](gmail-personal.md). El token s
 - Compilé con `dotnet build backend/src/GdTickets.Api.csproj -o <carpeta-aislada>`. Resultado de 0 errores y 0 advertencias. Usé una salida aislada porque la API de desarrollo tenía abierto el archivo de compilación habitual.
 - Ejecuté un verificador local con `dotnet run --project <ruta>/Verify.csproj`, Gmail simulado y PostgreSQL temporal. Entraron dos correos ficticios etiquetados, uno directo y uno por alias. Se omitieron un original sin etiqueta y un hilo con etiqueta solo en la respuesta. Otro ciclo insertó cero duplicados. Una etiqueta inexistente bloqueó la importación. En modo corporativo sin filtro entró un correo normal.
 - Quedan pendientes el consentimiento real de Google y la revisión de los tickets importados en la interfaz. La prueba simulada verificó la inserción en PostgreSQL.
+
+## Primera validación guiada en el notebook
+
+El responsable verificó PostgreSQL 16.16 en el puerto 5432, creó el rol y la base `gd_tickets_dev`, aplicó las migraciones y consultó las tablas. Confirmó la conexión con `SELECT current_database(), current_user, inet_server_port();` y el rol con `SELECT current_user;`.
+
+El alta inicial encontró un bloqueo de la DLL en la compilación habitual (MSB3027 y MSB3021). Repetimos con `dotnet build backend/src/GdTickets.Api.csproj -o $salidaAdmin` y ejecutamos `dotnet (Join-Path $salidaAdmin 'GdTickets.Api.dll') bootstrap-admin`. PostgreSQL devolvió 28P01 al recibir la contraseña nueva del aplicativo como credencial de conexión. Confirmamos el rol en psql y usamos su contraseña existente para conectar. El responsable completó el alta con una contraseña nueva para la web y recibió **Administrador inicial creado.**
+
+El responsable compiló la web con `flutter build web --no-web-resources-cdn`, la copió a `backend/src/wwwroot` e inició la DLL aislada en el puerto 5080 con Gmail desactivado. Confirmó inicio de sesión y navegación. Quedan pendientes la importación real, las acciones de tickets, el cierre y la exportación. El siguiente paso es preparar el consentimiento de prueba descrito en [gmail-personal.md](gmail-personal.md).

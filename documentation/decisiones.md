@@ -16,3 +16,9 @@
 | Alojamiento | La web y la API se ofrecen dentro de la red corporativa, con acceso remoto mediante VPN. El equipo servidor requiere salida a Gmail. |
 | Android | Distribución interna de APK. Conservar el identificador y la firma entre versiones y aumentar el código de versión. |
 | Backend | ASP.NET Core sobre .NET 10 para ofrecer una API HTTP compartida y servir la compilación de Flutter Web desde el mismo origen en el equipo Windows. |
+
+## Diseño responsivo de la bandeja y el tablero
+
+Usaremos un diseño propio con azul del logo de Global Data como color de acción, superficies neutras y acentos del logo para estados. Cada estado llevará texto además del color. En escritorio, la bandeja tendrá búsqueda y filtros encima de la tabla. En pantallas anchas podrá mostrarse la ficha junto a la lista. En móvil, la bandeja priorizará asunto, estado y fecha, con la ficha en pantalla completa. Guardar y Cerrar ticket estarán cerca de los campos que afectan y el cierre conservará su confirmación. Validaremos los cambios con acciones reales en notebook y celular a medida que se implementen.
+
+Referencias. [Diseño adaptable de Flutter](https://codelabs.developers.google.com/codelabs/flutter-animated-responsive-layout) · [Listas de trabajo de soporte](https://support.atlassian.com/jira-service-management-cloud/docs/what-are-queues/)
