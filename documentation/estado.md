@@ -200,11 +200,11 @@ Registré las reglas de código limpio y los requisitos corporativos aprobados: 
 | `magick identify frontend/web/favicon.png frontend/web/icons/*.png frontend/assets/branding/mark.png` | PNG con 48×48, 192×192, 512×512 y marca de 256×256; los iconos maskable tienen margen de seguridad. Revisé visualmente el símbolo recortado. |
 | Verificación estática con Python: `json.loads` del manifest, firma PNG y dimensiones IHDR, rutas de favicon/manifest/pubspec e importación de BrandTitle | Manifest válido; seis recursos y sus dimensiones correctos, todas las referencias verificadas. |
 | `flutter analyze`, `flutter test test/brand_test.dart`, `flutter build web --no-web-resources-cdn` y prueba junto al backend | Pendientes: el entorno de revisión no tiene los SDK Dart, Flutter ni .NET. Añadí pruebas de widgets, sin ejecutarlas. No se pudo clonar por validación de certificado de la conexión Git; usé la lectura de archivos y la API de GitHub sin desactivar esa verificación. |
-| Prueba guiada en el notebook del responsable | Pendiente de confirmación. |
+| Prueba guiada en el notebook nuevo del responsable | Aceptación funcional confirmada; resultados registrados abajo. |
 
 Archivos modificados: AGENTS.md, README.md, documentation/{alcance,plan,decisiones,estado,continuidad,manual-de-uso}.md; frontend/pubspec.yaml, frontend/lib/main.dart, frontend/lib/access/access_page.dart, frontend/lib/reports/dashboard_page.dart, frontend/web/index.html, frontend/web/manifest.json, frontend/web/favicon.png y los cuatro PNG de frontend/web/icons/. Archivos nuevos: frontend/lib/branding/brand.dart, frontend/assets/branding/mark.png y frontend/test/brand_test.dart.
 
-### Validación guiada pendiente
+### Procedimiento reproducible de validación guiada
 
 Desde la raíz del clon, con la API de desarrollo anterior detenida de forma controlada y sin cambiar la base ya preparada:
 
@@ -214,8 +214,8 @@ git switch --track origin/feat/fase-4-3-1-identidad-visual
 Push-Location frontend
 try {
     flutter pub get
-    flutter analyze
-    if ($LASTEXITCODE -ne 0) { throw 'Falló el análisis de Flutter.' }
+    flutter analyze --no-fatal-infos
+    if ($LASTEXITCODE -ne 0) { throw 'El análisis encontró errores o advertencias.' }
     flutter test test/brand_test.dart
     if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de identidad.' }
     flutter build web --no-web-resources-cdn
@@ -231,4 +231,23 @@ dotnet run --project backend/src/GdTickets.Api.csproj -- --urls http://127.0.0.1
 
 La sesión de PowerShell debe tener configurada `ConnectionStrings__GdTickets` según README.md. Si la rama ya existe localmente, usar `git switch feat/fase-4-3-1-identidad-visual` y `git pull --ff-only` tras comprobar un árbol limpio. No crear otra base ni ejecutar migraciones por esta entrega. Confirmar el destino de desarrollo, no producción.
 
-Abrir http://127.0.0.1:5080 en Chrome o Edge. Verificar el favicon del navegador (si conserva el anterior, actualización fuerte o ventana privada), logo en acceso y tablero, correo y contraseña, mostrar/ocultar contraseña, ingreso y cierre de sesión, pantalla de operador y acceso a tickets con permiso. Probar credenciales incorrectas sin llegar al bloqueo. En herramientas de desarrollador revisar 1280 y 390 px, sin recorte ni desborde horizontal, conservando los botones y la navegación. Comprobar que GET /api/health responde HTTP 200 y que la API de acceso conserva el comportamiento. Si hay un error, registrar solo mensajes y capturas anonimizados, sin credenciales. No marcar conforme ni iniciar 4.3.2 hasta que el responsable confirme la prueba y fusione el PR.
+Abrir http://127.0.0.1:5080 en Chrome o Edge. Verificar el favicon del navegador (si conserva el anterior, actualización fuerte o ventana privada), logo en acceso y tablero, correo y contraseña, mostrar/ocultar contraseña, ingreso y cierre de sesión, pantalla de operador y acceso a tickets con permiso. Probar credenciales incorrectas sin llegar al bloqueo. En herramientas de desarrollador revisar 1280 y 390 px, sin recorte ni desborde horizontal, conservando los botones y la navegación. Comprobar que GET /api/health responde HTTP 200 y que la API de acceso conserva el comportamiento. Si hay un error, registrar solo mensajes y capturas anonimizados, sin credenciales. Las observaciones informativas siguen visibles; documentarlas y revisar su causa. No iniciar 4.3.2 hasta que el responsable confirme la prueba y fusione el PR.
+
+### Confirmación del responsable en el notebook nuevo (24/12/2026)
+
+El responsable confirmó que instaló PostgreSQL, creó el rol `gd_tickets_dev_app`, la base `gd_tickets_dev`, aplicó las migraciones 001 a 007, verificó las tablas y creó el administrador inicial. Confirmó que validó la rama de la entrega, compiló Flutter, copió la salida a `backend/src/wwwroot` e inició `dotnet run --project backend/src/GdTickets.Api.csproj` con `Gmail__Enabled=false`. No se activó el buzón real.
+
+| Verificación ejecutada por el responsable | Resultado reportado |
+| --- | --- |
+| `flutter pub get` | Got dependencies! material_color_utilities 0.13.0 y test_api 0.7.14; dos versiones más recientes no compatibles con las restricciones actuales. |
+| `flutter analyze` | 15 observaciones informativas deprecated_member_use, sin errores ni advertencias en la salida. Importaciones de package:flutter/material.dart y GlobalMaterialLocalizations obsoletas a partir de Flutter 3.47.0-0.0.pre. No se informó la versión exacta del SDK ni el código de salida. |
+| `flutter test test/brand_test.dart` | 2 de 2 pruebas aprobadas (All tests passed!). |
+| `flutter build web --no-web-resources-cdn` | Wasm dry run succeeded; tree-shaking de fuentes; Built build/web (35,8 s de compilación web). No se ejecutó un build con --wasm. |
+| Navegador e inicio de sesión | Confirmó favicon oficial, logo de acceso, mostrar/ocultar contraseña, ingreso correcto, logo en tablero, navegación por Tickets y Administración, adaptación a 1280 y 390 px y cierre de sesión correcto. |
+| Aceptación | El responsable declaró aprobadas todas las comprobaciones de aceptación anteriores. No informó una consulta independiente de /api/health, pruebas de permisos con operador, cierre de tickets con datos reales ni exportación; quedan para la validación integral. |
+
+Revisé el commit del responsable `137d1081b2db6d3352c2129ad19e52aaece65402` en la rama: cambia únicamente `frontend/pubspec.lock`. Agrega listen 1.0.1 y actualiza las dependencias transitivas meta 1.18.3 → 1.19.0, test_api 0.7.12 → 0.7.14 y vector_math 2.4.0 → 2.4.4, con sus hashes correspondientes. Conservo ese cambio sin editar los hashes ni actualizar otras dependencias. Solicitaremos la versión exacta de Flutter/Dart para reproducibilidad.
+
+Deuda técnica registrada: evaluar la migración oficial a [material_ui](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui), incluidos los delegates de localización y la compatibilidad de dependencias, en una entrega acotada con pruebas; no ocultar las observaciones ni cambiar paquetes sin validar. El responsable considera funcional y aceptable la interfaz actual, pero solicita modernizar su apariencia de manera progresiva: mejor jerarquía, espaciado, componentes, navegación intuitiva y estados, con la identidad institucional y sin sacrificar el flujo. Incorporar ese feedback al diseño de las siguientes entregas, especialmente 4.3.3.
+
+La prueba fue realizada y reportada por el responsable, no reejecutada en mi entorno. Esta actualización documenta la aceptación funcional de 4.3.1; el PR #18 sigue pendiente de fusión por el responsable. No adelanto 4.3.2 ni cambio los requisitos de seguridad.
