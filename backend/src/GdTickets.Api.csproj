@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="GdTickets.GmailChecks" />
     <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="Google.Apis.Auth" Version="1.79.0" />
     <PackageReference Include="MimeKit" Version="5.1.0" />

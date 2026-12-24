@@ -25,9 +25,11 @@ Los permisos de lectura, edición general, cambio de hora de contacto y cambio d
 
 Selecciona **Tickets recibidos**. La bandeja ordena los correos por recepción, del más reciente al más antiguo. Selecciona un ticket para ver el remitente, asunto, cuerpo y adjuntos. Selecciona un archivo para descargarlo. El administrador y los operadores con **Ver tickets** tienen acceso a esta pantalla. La preparación del cliente de Soporte TI se explica en [gmail.md](gmail.md). Para activar una prueba con Gmail personal, consulta [gmail-personal.md](gmail-personal.md).
 
+En la parte superior de la bandeja se muestra el estado de la sincronización de Gmail: desactivada, esperando, en curso, completada o interrumpida. Cuando existe un último ciclo correcto, muestra su fecha/hora y la cantidad de tickets nuevos de ese ciclo. Pulsa **Actualizar bandeja y estado** para consultar PostgreSQL y el estado actual; el botón no obliga a Gmail a sincronizar. Si Gmail está desactivado o falla un ciclo, los tickets guardados siguen disponibles. En una interrupción se reintenta según la configuración de TI.
+
 ## Gestionar la ficha y los catálogos
 
-- En **Tickets recibidos**, busca por título, correo del cliente o número anual. Abre un ticket para ver su número mensual, su correlativo anual y el correo original.
+- En **Tickets recibidos**, busca por título, correo del cliente o número anual con el botón de lupa o Enter. Abre un ticket para ver su número mensual, su correlativo anual y el correo original.
 - Usa **Editar ficha** para seleccionar el portafolio y la cola, asignar un responsable, ajustar el título, los requerimientos y las observaciones, y cambiar el estado. Los permisos de contacto e inicio permiten registrar sus fechas por separado. Si la ficha cambió mientras la editabas, vuelve a abrirla antes de guardar.
 - Usa **Vincular ticket** para buscar y relacionar otro ticket. El vínculo aparece en ambos registros. El administrador puede consultar el **Historial de cambios** de la ficha.
 - En **Administración → Catálogos**, crea, edita, activa o desactiva servicios, estados, colas, áreas y colaboradores. Los tiempos de contacto, diagnóstico y solución se ingresan en minutos. Los días del SLA son referenciales. Registra el correo corporativo y el área del colaborador para que la ficha muestre el área por coincidencia con el remitente. Desactivar un servicio o una cola lo retira de las nuevas selecciones y conserva las asignaciones previas.

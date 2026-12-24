@@ -11,48 +11,34 @@ internal sealed record IncomingMail(string MessageId, string ThreadId, DateTime 
     string SenderName, string SenderEmail, string Subject, string Text, byte[] Raw, List<MailFile> Files);
 internal sealed record MailFile(string Name, byte[] Bytes);
 
-internal sealed record GmailSettings(string Mailbox, string KeyFile, DateTimeOffset Since, int PollMinutes,
-    bool PersonalOAuth = false, string? RequiredLabel = null, string? TokenFile = null)
+internal interface IGmailIntakeStore
 {
-    public static GmailSettings Read(IConfiguration config)
-    {
-        var mailbox = config["Gmail:Mailbox"]?.Trim().ToLowerInvariant();
-        var keyFile = config["Gmail:KeyFile"];
-        if (string.IsNullOrWhiteSpace(mailbox) || string.IsNullOrWhiteSpace(keyFile) ||
-            !DateTimeOffset.TryParseExact(config["Gmail:Since"], "yyyy-MM-dd'T'HH:mm:sszzz",
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out var since) ||
-            config.GetValue("Gmail:PollMinutes", 5) is not (>= 1 and <= 60))
-            throw new InvalidOperationException("Revisa Gmail:Mailbox, Gmail:KeyFile, Gmail:Since y Gmail:PollMinutes.");
-
-        var mode = config["Gmail:AuthMode"] ?? "ServiceAccount";
-        if (mode is not ("ServiceAccount" or "PersonalOAuth"))
-            throw new InvalidOperationException("Gmail:AuthMode debe ser ServiceAccount o PersonalOAuth.");
-        var personal = mode == "PersonalOAuth";
-        var label = config["Gmail:RequiredLabel"]?.Trim();
-        var tokenFile = config["Gmail:TokenFile"];
-        if (personal && (string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(tokenFile)
-            || !mailbox.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase) || mailbox.Contains('+')))
-            throw new InvalidOperationException("Para Gmail personal configura la dirección principal @gmail.com, una etiqueta de prueba y Gmail:TokenFile.");
-        return new GmailSettings(mailbox, keyFile, since, config.GetValue("Gmail:PollMinutes", 5), personal,
-            string.IsNullOrEmpty(label) ? null : label, tokenFile);
-    }
+    Task<bool> ExistsAsync(string mailbox, string threadId, CancellationToken ct);
+    Task<bool> SaveAsync(string mailbox, IncomingMail mail, CancellationToken ct);
 }
 
 internal sealed class GmailIntake(HttpClient client, Func<CancellationToken, Task<string>> getToken,
-    GmailSettings settings, TicketStore store)
+    GmailSettings settings, IGmailIntakeStore store)
 {
     public static GmailIntake Create(GmailSettings settings, TicketStore store, HttpClient client)
     {
-        var credential = settings.PersonalOAuth
-            ? GmailPersonalOAuth.Load(settings)
+        var credential = settings.UsesMailboxOAuth
+            ? GmailMailboxOAuth.Load(settings)
             : (ITokenAccess)CredentialFactory.FromFile<ServiceAccountCredential>(settings.KeyFile)
-                .ToGoogleCredential().CreateScoped(GmailPersonalOAuth.ReadOnlyScope).CreateWithUser(settings.Mailbox);
+                .ToGoogleCredential().CreateScoped(GmailMailboxOAuth.ReadOnlyScope).CreateWithUser(settings.Mailbox);
         return new GmailIntake(client, ct => credential.GetAccessTokenForRequestAsync(cancellationToken: ct),
             settings, store);
     }
 
     public async Task<int> SyncAsync(CancellationToken ct)
     {
+        if (settings.UsesMailboxOAuth)
+        {
+            var profile = await GetAsync<GmailMailboxProfile>("profile", ct);
+            if (profile?.Matches(settings.Mailbox) != true)
+                throw new InvalidOperationException("El buzón autorizado no coincide. No se importó correo.");
+        }
+
         string? requiredLabelId = null;
         if (settings.RequiredLabel is { } labelName)
         {
@@ -62,9 +48,9 @@ internal sealed class GmailIntake(HttpClient client, Func<CancellationToken, Tas
             if (string.IsNullOrWhiteSpace(requiredLabelId))
                 throw new InvalidOperationException("La etiqueta requerida no existe. No se importó correo.");
         }
-        else if (settings.PersonalOAuth)
+        else if (settings.UsesMailboxOAuth)
         {
-            throw new InvalidOperationException("La prueba personal requiere una etiqueta.");
+            throw new InvalidOperationException("El modo OAuth por buzón requiere una etiqueta.");
         }
 
         var inserted = 0;
@@ -168,7 +154,7 @@ internal sealed class GmailIntake(HttpClient client, Func<CancellationToken, Tas
     private sealed record RawResult(string? Raw);
 }
 
-internal sealed class GmailPolling(GmailIntake intake, GmailSettings settings, ILogger<GmailPolling> logger)
+internal sealed class GmailPolling(GmailIntake intake, GmailSettings settings, GmailSyncMonitor monitor, ILogger<GmailPolling> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -178,7 +164,9 @@ internal sealed class GmailPolling(GmailIntake intake, GmailSettings settings, I
         {
             try
             {
+                monitor.Begin();
                 var inserted = await intake.SyncAsync(stoppingToken);
+                monitor.Succeed(inserted);
                 logger.LogInformation("Sincronización Gmail: {Inserted} tickets nuevos.", inserted);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -187,6 +175,7 @@ internal sealed class GmailPolling(GmailIntake intake, GmailSettings settings, I
             }
             catch (Exception error)
             {
+                monitor.Fail();
                 logger.LogWarning("Sincronización Gmail interrumpida ({ErrorType}, HTTP {Status}). Reintento en el siguiente ciclo.",
                     error.GetType().Name, (error as HttpRequestException)?.StatusCode);
             }
