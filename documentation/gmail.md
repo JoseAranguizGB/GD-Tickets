@@ -1,17 +1,34 @@
 # Preparar Gmail de Soporte TI para GD-Tickets
 
-**Para jefatura de TI.** El objetivo es preparar un cliente OAuth de escritorio para que GD-Tickets pueda leer el buzón corporativo de Soporte TI. Usa tu cuenta administrativa para configurar el proyecto. El consentimiento de lectura lo dará después la persona autorizada para operar el buzón de Soporte TI.
+**Para jefatura de TI.** El objetivo es preparar un cliente OAuth de escritorio para que GD-Tickets pueda leer el buzón corporativo de Soporte TI.
+
+## 0. Separar responsabilidades y verificar permisos
+
+- **Jefatura o administrador de Cloud autorizado:** aprueba la integración, selecciona el proyecto de la organización y configura Gmail API y OAuth. El superadministrador de Workspace puede gestionar la delegación administrativa de Cloud; Google recomienda reservar esa cuenta para tareas que requieren sus privilegios y usar cuentas autorizadas para la administración habitual.
+- **Buzón corporativo de Soporte TI:** su titular u operador autorizado selecciona esa identidad en el consentimiento desde el notebook. No se utiliza el buzón de jefatura ni el correo individual del responsable para importar tickets.
+- **Responsable de desarrollo (administrador delegado de Workspace):** prepara el sistema y las pruebas con el JSON del cliente aprobado. No necesita ser superadministrador ni recibir la contraseña de jefatura. Su rol delegado no garantiza los permisos IAM de Cloud ni todos los privilegios de Workspace.
+
+| Operación | Permiso requerido o rol de referencia |
+| --- | --- |
+| Crear el proyecto en la organización o carpeta | `resourcemanager.projects.create` (Project Creator, `roles/resourcemanager.projectCreator`). |
+| Habilitar Gmail API en el proyecto | `serviceusage.services.enable` (Service Usage Admin, `roles/serviceusage.serviceUsageAdmin`). |
+| Configurar la aplicación y crear el cliente OAuth | Permisos de configuración OAuth (OAuth Config Editor, `roles/oauthconfig.editor`, rol en beta según Google). |
+| Gestionar los controles de acceso a aplicaciones en Google Admin | Privilegio Configuración de servicios (Service Settings); es independiente de IAM de Cloud. |
+
+La persona con autoridad puede comprobar en Cloud IAM los permisos efectivos aplicables a la carpeta o proyecto y en Google Admin los roles del responsable (Directorio → Usuarios → usuario → Roles y privilegios de administrador; consultar como superadministrador). No es necesario conceder roles al responsable si jefatura o el administrador autorizado realiza la preparación. Si se delega una tarea, aplicar el ámbito mínimo necesario; no ampliar permisos de toda la organización para este proyecto.
+
+Fuentes oficiales: [administración de la organización Cloud](https://docs.cloud.google.com/resource-manager/docs/creating-managing-organization), [creación de proyectos](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects), [permiso para habilitar servicios](https://docs.cloud.google.com/service-usage/docs/reference/rest/v1/services/enable), [roles OAuthConfig](https://docs.cloud.google.com/iam/docs/roles-permissions/oauthconfig), [roles y privilegios de Workspace](https://knowledge.workspace.google.com/admin/users/view-role-assignments-and-privileges), [controles de aplicaciones](https://knowledge.workspace.google.com/admin/apps/control-which-apps-access-google-workspace-data).
 
 ## 1. Elegir el proyecto y habilitar Gmail API
 
-1. Abre [Google Cloud Console](https://console.cloud.google.com/) con tu cuenta corporativa. En el selector superior, elige el proyecto aprobado para GD-Tickets. Si aún no existe, pulsa **Proyecto nuevo**, ponle `GD-Tickets` y selecciona la organización de Global Data. Si te faltan permisos para crearlo o habilitar servicios, pide apoyo al administrador de Google Cloud de la organización.
+1. Abre [Google Cloud Console](https://console.cloud.google.com/) con la cuenta corporativa de jefatura o del administrador de Cloud que tenga los permisos correspondientes y su autorización. En el selector superior, elige el proyecto aprobado para GD-Tickets. Si aún no existe, pulsa **Proyecto nuevo**, ponle `GD-Tickets` y selecciona la organización de Global Data. Si te faltan permisos para crearlo o habilitar servicios, pide apoyo al administrador de Google Cloud de la organización.
 2. Abre la [ficha de Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com), comprueba el proyecto seleccionado y pulsa **Habilitar**. Si aparece **Administrar**, la API ya está habilitada.
 
 ## 2. Configurar el acceso de solo lectura
 
 1. Abre [Google Auth Platform](https://console.cloud.google.com/auth/overview). Si aparece **Comenzar** (*Get started*), púlsalo y completa el nombre `GD-Tickets`, el correo corporativo de asistencia y el de contacto que solicita Google.
 2. En **Público** (*Audience*), elige **Interno** (*Internal*). Si el proyecto no permite elegirlo, confirma que pertenece a la organización antes de continuar.
-3. En **Acceso a los datos** (*Data Access*), pulsa **Añadir o quitar permisos** (*Add or remove scopes*), selecciona únicamente `https://www.googleapis.com/auth/gmail.readonly` para Gmail y guarda. Este permiso permite leer correos y adjuntos. [Configurar OAuth](https://developers.google.com/workspace/guides/configure-oauth-consent) · [Permisos de Gmail API](https://developers.google.com/workspace/gmail/api/auth/scopes)
+3. Si la interfaz ofrece **Acceso a los datos** (*Data Access*) → **Añadir o quitar permisos** (*Add or remove scopes*), declara únicamente `https://www.googleapis.com/auth/gmail.readonly` para Gmail y guarda. Según Google, enumerar los alcances en la configuración de consentimiento solo es obligatorio para apps externas; el backend solicita exclusivamente ese alcance incluso con audiencia interna. Permite lectura del buzón autorizado, incluidos correos y adjuntos. [Configurar OAuth](https://developers.google.com/workspace/guides/configure-oauth-consent) · [Permisos de Gmail API](https://developers.google.com/workspace/gmail/api/auth/scopes)
 
 ## 3. Crear y descargar el cliente
 
@@ -21,13 +38,14 @@
 
 ## 4. Revisar la política de Workspace si exige aprobación
 
-En [Google Admin Console](https://admin.google.com/), abre **Seguridad → Acceso y control de datos → Controles de API → Gestionar acceso de aplicaciones**. Si la política exige configurar el cliente, pulsa **Configurar una nueva aplicación**, búscalo por su **ID de cliente OAuth**, selecciona el cliente exacto y aplica la configuración al ámbito aprobado por TI. Si está disponible **Datos específicos de Google**, selecciona únicamente `https://www.googleapis.com/auth/gmail.readonly`. Si esa opción no aparece o la política bloquea el flujo, informa al equipo antes de ampliar permisos. Mantén sin configurar la delegación en todo el dominio para este cliente. [Controles de aplicaciones de Workspace](https://knowledge.workspace.google.com/admin/apps/control-which-third-party-and-internal-apps-access-google-workspace-data)
+En [Google Admin Console](https://admin.google.com/), abre **Seguridad → Acceso y control de datos → Controles de API → Gestionar acceso de aplicaciones**. Si la política exige configurar el cliente, pulsa **Configurar una nueva aplicación**, búscalo por su **ID de cliente OAuth**, selecciona el cliente exacto y limita el ámbito a la unidad organizativa aprobada por TI (preferentemente la más estrecha que incluya el buzón). No apliques cambios generales a toda la organización por defecto. Si está disponible **Datos específicos de Google**, selecciona únicamente `https://www.googleapis.com/auth/gmail.readonly`. Si esa opción no aparece o la política bloquea el flujo, informa al equipo antes de ampliar permisos. Mantén sin configurar la delegación en todo el dominio para este cliente. [Controles de aplicaciones de Workspace](https://knowledge.workspace.google.com/admin/apps/control-which-apps-access-google-workspace-data)
 
 ## Qué entregar al equipo de GD-Tickets
 
 - El **JSON del cliente OAuth de escritorio**, por el canal interno autorizado. Si ya está guardado en el notebook, basta indicar la ruta local.
 - El **nombre del proyecto** y el **ID de cliente OAuth**.
-- La confirmación de que Gmail API está habilitada y si Workspace requirió configurar el acceso del cliente.
+- La confirmación de que Gmail API está habilitada, que la audiencia es interna y si Workspace requirió configurar el acceso del cliente.
+- La aprobación explícita de jefatura para la lectura controlada de correos ficticios y la identificación del operador autorizado para consentir el buzón. No entregar contraseñas de usuarios administrativos, ni claves/token de otros buzones, ni conceder acceso general al dominio.
 
 **Aquí termina la preparación de jefatura.** La fase 4.3.2 incorpora el modo `WorkspaceOAuth`. Su aceptación real sigue pendiente. Se requiere aprobación de TI y consentimiento de la persona autorizada para operar el buzón. Google concede lectura de todo ese buzón; la etiqueta y el corte limitan la importación de GD-Tickets, no el permiso de Google. No conceder permisos de envío, modificación o borrado ni delegación en todo el dominio.
 
