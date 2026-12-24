@@ -28,7 +28,7 @@ La tabla indica qué se guarda en cada ruta. Las carpetas marcadas como prevista
 | `backend/src/Reports/` | Indicadores, períodos por recepción y generación del respaldo Excel. |
 | `frontend/lib/reports/` | Tablero administrativo, filtros y selección de columnas para Excel. |
 | `frontend/lib/inbox/` | Bandeja, ficha del ticket y cliente HTTP para su operación. |
-| `backend/tests/` | Prevista. Pruebas del backend y de integración. |
+| `backend/tests/` | Comprobaciones ejecutables del ingreso de Gmail con transporte y datos ficticios, sin conexión externa. |
 | `database/` | Migraciones de PostgreSQL y datos iniciales reproducibles que carezcan de secretos o datos personales. |
 | [`documentation/`](documentation/) | Documentación de alcance, plan, estado, decisiones y uso. |
 | [`documentation/assets/`](documentation/assets/) | Recursos visuales de la documentación, incluido el logo del proyecto. |
@@ -107,7 +107,9 @@ La URL estable, el servicio 24/7, las copias de seguridad automáticas y el Serv
 
 ## Integración de Gmail
 
-Comparte [gmail.md](documentation/gmail.md) con jefatura para preparar el cliente OAuth de Soporte TI. La conexión corporativa en GD-Tickets sigue pendiente de adaptación. Para pruebas locales con una cuenta @gmail.com, usa [gmail-personal.md](documentation/gmail-personal.md).
+Comparte [gmail.md](documentation/gmail.md) con jefatura para preparar el cliente OAuth de Soporte TI. El modo `WorkspaceOAuth` permite ensayar el consentimiento del buzón corporativo en desarrollo local, con etiqueta y fecha de corte obligatorias. Está pendiente la aceptación en el notebook; no habilites la sincronización real sin autorización de TI. Para pruebas locales con una cuenta @gmail.com, usa [gmail-personal.md](documentation/gmail-personal.md).
+
+Ejecuta desde la raíz `dotnet run --project backend/tests/GdTickets.GmailChecks.csproj` para comprobar las reglas de importación simuladas sin credenciales. No reemplaza la prueba con Google y PostgreSQL. En Tickets recibidos, el estado de Gmail se consulta con el botón Actualizar; no fuerza una importación.
 
 ## Continuar el desarrollo desde otro equipo
 

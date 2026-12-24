@@ -7,10 +7,10 @@ if (args is ["authorize-gmail"])
     try
     {
         var settings = GmailSettings.Read(builder.Configuration);
-        if (!settings.PersonalOAuth)
-            throw new InvalidOperationException("Selecciona Gmail:AuthMode=PersonalOAuth para este comando.");
+        if (!settings.UsesMailboxOAuth)
+            throw new InvalidOperationException("Selecciona Gmail:AuthMode=PersonalOAuth o WorkspaceOAuth para este comando.");
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        await GmailPersonalOAuth.AuthorizeAsync(settings, timeout.Token);
+        await GmailMailboxOAuth.AuthorizeAsync(settings, timeout.Token);
         return 0;
     }
     catch (InvalidOperationException error)
@@ -39,16 +39,12 @@ builder.Services.AddSingleton<WorkCalendar>();
 builder.Services.AddSingleton<TicketClosureStore>();
 builder.Services.AddSingleton<TicketDashboard>();
 builder.Services.AddSingleton<TicketExport>();
-if (builder.Configuration.GetValue<bool>("Gmail:Enabled") && args is not ["bootstrap-admin"])
+var gmailEnabled = builder.Configuration.GetValue<bool>("Gmail:Enabled") && args is not ["bootstrap-admin"];
+builder.Services.AddSingleton(new GmailSyncMonitor(gmailEnabled));
+if (gmailEnabled)
 {
     var settings = GmailSettings.Read(builder.Configuration);
-    if (settings.PersonalOAuth)
-    {
-        var destination = new NpgsqlConnectionStringBuilder(connectionString);
-        if (destination.Host is not ("127.0.0.1" or "localhost") ||
-            destination.Database?.EndsWith("_dev", StringComparison.Ordinal) != true)
-            throw new InvalidOperationException("Gmail personal requiere una base local de desarrollo con nombre terminado en _dev.");
-    }
+    settings.ValidateDevelopmentDestination(connectionString);
     builder.Services.AddSingleton(settings);
     builder.Services.AddHttpClient("GmailReadOnly", http =>
         http.BaseAddress = new Uri("https://gmail.googleapis.com/gmail/v1/users/me/")).RemoveAllLoggers();

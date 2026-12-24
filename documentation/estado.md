@@ -250,4 +250,29 @@ Revisé el commit del responsable `137d1081b2db6d3352c2129ad19e52aaece65402` en 
 
 Deuda técnica registrada: evaluar la migración oficial a [material_ui](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui), incluidos los delegates de localización y la compatibilidad de dependencias, en una entrega acotada con pruebas; no ocultar las observaciones ni cambiar paquetes sin validar. El responsable considera funcional y aceptable la interfaz actual, pero solicita modernizar su apariencia de manera progresiva: mejor jerarquía, espaciado, componentes, navegación intuitiva y estados, con la identidad institucional y sin sacrificar el flujo. Incorporar ese feedback al diseño de las siguientes entregas, especialmente 4.3.3.
 
-La prueba fue realizada y reportada por el responsable, no reejecutada en mi entorno. Esta actualización documenta la aceptación funcional de 4.3.1; el PR #18 sigue pendiente de fusión por el responsable. No adelanto 4.3.2 ni cambio los requisitos de seguridad.
+La prueba fue realizada y reportada por el responsable, no reejecutada en mi entorno. Esta actualización documenta la aceptación funcional de 4.3.1; en ese momento el PR #18 quedaba pendiente de fusión por el responsable. No adelanté 4.3.2 en aquella entrega ni cambié los requisitos de seguridad.
+
+### Fusión de 4.3.1
+
+El responsable confirmó la fusión sin conflicto. Verifiqué en GitHub que el PR #18 está fusionado y que main apunta a a947277f265576ccb34ef6bd86ae24fd2c64119b al continuar. Con esto doy por cerrada la entrega 4.3.1.
+
+## Entrega 4.3.2 · Gmail corporativo
+
+Adapté el consentimiento existente con el modo WorkspaceOAuth para el buzón principal de Soporte TI. Conservo PersonalOAuth y ServiceAccount, el alcance de solo lectura y los filtros del primer correo, corte y etiqueta. Para los dos modos OAuth exijo la base local terminada en _dev para importar y verifico la identidad del buzón antes de cada ciclo. El JSON y el token se mantienen fuera del repositorio; el token se protege mediante DPAPI. No activé Gmail real ni solicité credenciales.
+
+Agregué el estado del último ciclo a la API protegida y a Tickets recibidos, así como la acción visible de búsqueda. El estado es de lectura, no fuerza la importación ni persiste al reiniciar. No cambié el esquema, las dependencias ni las reglas operativas de la ficha.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| Lectura de PR #18, main y árbol Git | PR fusionado; base a947277f265576ccb34ef6bd86ae24fd2c64119b. |
+| Python: ElementTree.parse de los dos csproj | XML válido para GdTickets.Api.csproj y GdTickets.GmailChecks.csproj. |
+| Python: comprobación de referencias y orden en el código (perfil → etiqueta → messages → raw), corte, deduplicación, alcance readonly, filtro tickets.read y ruta /sync-status del cliente | Todas las aserciones estáticas pasaron. El archivo renombrado no conserva referencias al nombre anterior en código C#. No es una prueba de ejecución. |
+| command -v dotnet dart flutter | Los tres SDK no están instalados en el entorno de revisión. |
+| dotnet run --project backend/tests/GdTickets.GmailChecks.csproj | Pendiente de ejecutar en el notebook. Añadí pruebas con respuestas HTTP ficticias: modo y base, rechazo previo de perfil/etiqueta, corte, paginación, original del hilo, MIME y adjunto, deduplicación y estado. |
+| flutter pub get, flutter analyze --no-fatal-infos, flutter test, flutter build web --no-web-resources-cdn | Pendientes en el notebook; se conservó la deuda de material_ui de 4.3.1. |
+| API + web con Gmail desactivado, 1280/390 px y permisos del estado | Pendiente de aceptación del responsable. |
+| Consentimiento real de Workspace, correo ficticio etiquetado, control sin etiqueta, inserción PostgreSQL, lectura y adjunto, ficha, cierre, KPI y Excel | Pendiente de autorización de TI y ejecución guiada en el notebook. No ejecuté ninguna conexión Gmail real ni migración ni cambios a PostgreSQL. |
+
+Archivos modificados: README.md, documentation/{continuidad,decisiones,estado,gmail,gmail-personal,manual-de-uso,plan}.md; backend/src/{Program.cs,GdTickets.Api.csproj,Gmail/GmailIntake.cs,Gmail/TicketStore.cs,Gmail/TicketEndpoints.cs}; frontend/lib/inbox/inbox_page.dart. Renombré backend/src/Gmail/GmailPersonalOAuth.cs a GmailMailboxOAuth.cs para reutilizar ambos modos. Añadí GmailSettings.cs y GmailSyncMonitor.cs en backend/src/Gmail/, y backend/tests/{GdTickets.GmailChecks.csproj,Program.cs}. No hay cambios a database/migrations/ ni a pubspec.lock.
+
+Los comandos y resultados esperados de esta entrega están en [gmail.md](gmail.md), pasos 5–7. Usar la conexión de desarrollo que ya preparó el responsable. Confirmar en primera instancia la prueba simulada y el estado desactivado; solicitar autorización antes de cualquier consentimiento/importación corporativa. Registrar resultados reales en estado.md sin datos personales. El responsable debe confirmar la prueba y fusionar la rama antes de iniciar 4.3.3.

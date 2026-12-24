@@ -21,7 +21,20 @@ class InboxPage extends StatefulWidget {
 class _InboxPageState extends State<InboxPage> {
   int _offset = 0;
   String _query = '';
+  final _search = TextEditingController();
   late Future<List<TicketData>> _tickets = _load();
+  late Future<Object?> _sync = _read('/sync-status');
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _submitSearch() {
+    _query = _search.text.trim();
+    _page(0);
+  }
 
   Future<List<TicketData>> _load() async => records(
     await _read('/?offset=$_offset&query=${Uri.encodeQueryComponent(_query)}'),
@@ -30,6 +43,7 @@ class _InboxPageState extends State<InboxPage> {
   void _page(int offset) => setState(() {
     _offset = offset;
     _tickets = _load();
+    _sync = _read('/sync-status');
   });
 
   @override
@@ -38,7 +52,7 @@ class _InboxPageState extends State<InboxPage> {
       title: const Text('Tickets recibidos'),
       actions: [
         IconButton(
-          tooltip: 'Actualizar',
+          tooltip: 'Actualizar bandeja y estado',
           onPressed: () => _page(0),
           icon: const Icon(Icons.refresh),
         ),
@@ -47,88 +61,145 @@ class _InboxPageState extends State<InboxPage> {
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 900),
-        child: FutureBuilder<List<TicketData>>(
-          future: _tickets,
-          builder: (context, state) {
-            if (state.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (state.hasError) {
-              return const Center(
-                child: Text(
-                  'No se pudieron consultar los tickets. Revisa tu sesión.',
-                ),
-              );
-            }
-            final tickets = state.data!;
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Form(
-                  key: const ValueKey('ticket-search'),
-                  child: TextFormField(
-                    initialValue: _query,
-                    decoration: const InputDecoration(
-                      labelText: 'Buscar por título, cliente o ticket',
-                    ),
-                    textInputAction: TextInputAction.search,
-                    onFieldSubmitted: (value) {
-                      _query = value.trim();
-                      _page(0);
-                    },
-                  ),
-                ),
-                if (tickets.isEmpty)
-                  Text(
-                    _offset == 0
-                        ? 'Todavía no hay tickets recibidos.'
-                        : 'No hay más tickets.',
-                  ),
-                for (final ticket in tickets)
-                  Card(
-                    child: ListTile(
-                      title: Text(
-                        '${formatAnnual(ticket)} · ${_subject(ticket)}',
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: _SyncStatus(future: _sync),
+            ),
+            Expanded(
+              child: FutureBuilder<List<TicketData>>(
+                future: _tickets,
+                builder: (context, state) {
+                  if (state.connectionState != ConnectionState.done) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (state.hasError) {
+                    return const Center(
+                      child: Text(
+                        'No se pudieron consultar los tickets. Revisa tu sesión.',
                       ),
-                      subtitle: Text(
-                        '${ticket['senderEmail']} · ${_received(context, ticket)}',
-                      ),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => _TicketPage(
-                            ticket: ticket,
-                            permissions: widget.permissions,
-                            admin: widget.admin,
-                            onChanged: () => _page(_offset),
+                    );
+                  }
+                  final tickets = state.data!;
+                  return ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      TextField(
+                        controller: _search,
+                        decoration: InputDecoration(
+                          labelText: 'Buscar título, cliente o ticket',
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(
+                            tooltip: 'Buscar',
+                            onPressed: _submitSearch,
+                            icon: const Icon(Icons.search),
                           ),
                         ),
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) => _submitSearch(),
                       ),
-                    ),
-                  ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton(
-                      onPressed: _offset == 0
-                          ? null
-                          : () => _page(_offset - 50),
-                      child: const Text('Anterior'),
-                    ),
-                    TextButton(
-                      onPressed: tickets.length < 50
-                          ? null
-                          : () => _page(_offset + 50),
-                      child: const Text('Siguiente'),
-                    ),
-                  ],
-                ),
-              ],
-            );
-          },
+                      const SizedBox(height: 12),
+                      if (tickets.isEmpty)
+                        Text(
+                          _offset == 0
+                              ? 'Todavía no hay tickets recibidos.'
+                              : 'No hay más tickets.',
+                        ),
+                      for (final ticket in tickets)
+                        Card(
+                          child: ListTile(
+                            title: Text(
+                              '${formatAnnual(ticket)} · ${_subject(ticket)}',
+                            ),
+                            subtitle: Text(
+                              '${ticket['senderEmail']} · ${_received(context, ticket)}',
+                            ),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => _TicketPage(
+                                  ticket: ticket,
+                                  permissions: widget.permissions,
+                                  admin: widget.admin,
+                                  onChanged: () => _page(_offset),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          TextButton(
+                            onPressed: _offset == 0
+                                ? null
+                                : () => _page(_offset - 50),
+                            child: const Text('Anterior'),
+                          ),
+                          TextButton(
+                            onPressed: tickets.length < 50
+                                ? null
+                                : () => _page(_offset + 50),
+                            child: const Text('Siguiente'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     ),
+  );
+}
+
+class _SyncStatus extends StatelessWidget {
+  const _SyncStatus({required this.future});
+
+  final Future<Object?> future;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Object?>(
+    future: future,
+    builder: (context, snapshot) {
+      final data = snapshot.connectionState == ConnectionState.done &&
+              !snapshot.hasError && snapshot.data is TicketData
+          ? snapshot.data as TicketData
+          : null;
+      final (message, icon) = switch (data?['state']) {
+        'disabled' => ('Sincronización Gmail desactivada', Icons.sync_disabled),
+        'waiting' => ('Esperando el primer ciclo', Icons.schedule),
+        'running' => ('Sincronizando Gmail', Icons.sync),
+        'succeeded' => ('Último ciclo completado', Icons.check_circle_outline),
+        'interrupted' => ('Sincronización interrumpida · reintento automático', Icons.error_outline),
+        _ => snapshot.connectionState != ConnectionState.done
+            ? ('Consultando estado de Gmail', Icons.hourglass_empty)
+            : ('Estado de Gmail no disponible', Icons.info_outline),
+      };
+      String? detail;
+      final rawDate = data?['lastSuccessfulAt'];
+      final last = rawDate is String ? DateTime.tryParse(rawDate)?.toLocal() : null;
+      if (last != null) {
+        final local = MaterialLocalizations.of(context);
+        detail = 'Último ciclo correcto: ${local.formatShortDate(last)} '
+            '${local.formatTimeOfDay(TimeOfDay.fromDateTime(last))} · '
+            '${data?['lastInserted'] ?? 0} nuevos';
+      } else if (data?['state'] == 'disabled') {
+        detail = 'Los tickets guardados siguen disponibles.';
+      }
+      return Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          leading: Icon(icon),
+          title: Text(message),
+          subtitle: detail == null ? null : Text(detail),
+        ),
+      );
+    },
   );
 }
 

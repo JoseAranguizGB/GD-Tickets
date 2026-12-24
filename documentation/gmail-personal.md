@@ -31,7 +31,7 @@ dotnet run --project backend/src/GdTickets.Api.csproj -- authorize-gmail
 ```
 
 1. El comando abre Google en el navegador. Allí seleccionas tu cuenta personal, revisas el alcance de lectura y das el consentimiento. GD-Tickets comprueba que el buzón consentido coincide con la dirección configurada. El token queda cifrado para tu usuario de Windows. El consentimiento por sí solo todavía no inicia la importación.
-2. Para importar, el equipo configura la cadena de PostgreSQL de desarrollo existente y `Gmail__Enabled=true` al iniciar el backend. El modo personal exige una base local cuyo nombre termine en `_dev`. Si no existe la etiqueta o se renombra, la importación se detiene.
+2. Para importar, el equipo configura la cadena de PostgreSQL de desarrollo existente y `Gmail__Enabled=true` al iniciar el backend. El modo personal exige una base local cuyo nombre termine en `_dev`. Antes de cada ciclo comprueba el perfil del buzón. Si el perfil no coincide, la etiqueta no existe o se renombra, la importación se detiene antes de listar mensajes. La bandeja permite consultar el estado del último ciclo.
 3. Comprueba que aparecen los correos nuevos y etiquetados, incluidos los enviados al alias, y que el correo de control sin etiqueta queda fuera. Repite un ciclo para comprobar que no se duplica.
 4. Para detener la prueba, desactiva `Gmail__Enabled` y reinicia la API. También puedes retirar el acceso del cliente desde [Conexiones de tu cuenta de Google](https://myaccount.google.com/connections). Con un proyecto externo en modo Pruebas, Google puede exigir renovar el consentimiento al vencer el token de renovación de siete días. [Vencimiento de tokens OAuth](https://developers.google.com/identity/protocols/oauth2#expiration)
 

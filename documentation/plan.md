@@ -16,14 +16,14 @@ En cada subfase funcional, validar el flujo en la interfaz junto con el backend 
 | Entrega | Criterio de aceptación |
 | --- | --- |
 | 4.3.1 Identidad y acceso | Favicon, iconos y logo oficial en el acceso y tablero. Acceso claro a 1280 y 390 px, sin cambiar autenticación. Registrar las nuevas decisiones y validar el mismo backend. |
-| 4.3.2 Gmail corporativo | OAuth por buzón autorizado, etiqueta y corte; correo ficticio importado una sola vez, control no etiquetado fuera. Validar ficha, cierre y Excel en el notebook. |
+| 4.3.2 Gmail corporativo | OAuth por buzón autorizado, etiqueta y corte; correo ficticio importado una sola vez, control no etiquetado fuera; estado del último ciclo protegido y visible. Validar ficha, cierre y Excel en el notebook. |
 | 4.3.3 Experiencia de tickets | Mejorar por entregas bandeja, ficha, tablero y administración, verificando acciones, permisos, estados y tamaños de pantalla. |
 | 4.4 Respaldos y recuperación | Respaldo periódico, manual y por detención controlada; validación, transferencia y reintento ante caída de red, auditoría y restauración en base aislada. |
 | 4.5 Servicio corporativo | Servicio Windows (si jefatura confirma el entorno), arranque y recuperación, URL DNS con HTTPS, configuración privada y permisos. Validar en desarrollo antes de producción. |
 | 4.6 Server Manager | Inicio/detención/reinicio y salud, configuración guiada, detección de equipo y cambio de entorno, respaldo, registros y migración asistida. Sin login propio; control autorizado por Windows. |
 | 4.7 Puesta en producción | Jefatura autoriza infraestructura, DNS, certificados, identidad de servicio y respaldo. Validar desde otro dispositivo y comprobar continuidad sin el notebook del desarrollador. |
 
-La revisión y fusión de cada rama por el responsable es condición para empezar la siguiente entrega. La identidad visual no adelanta la adaptación pendiente de Gmail ni declara aprobado el MVP.
+La revisión y fusión de cada rama por el responsable es condición para empezar la siguiente entrega. La identidad visual y la adaptación de Gmail no declaran aprobado el MVP: cada subfase requiere aceptación independiente.
 
 ## Prueba integral en el notebook
 

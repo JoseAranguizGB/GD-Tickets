@@ -6,7 +6,7 @@ internal sealed record TicketPreview(Guid Id, DateTime ReceivedAt, string Sender
 internal sealed record TicketFileInfo(Guid Id, string Name);
 internal sealed record TicketDetail(TicketPreview Ticket, string Body, List<TicketFileInfo> Files);
 
-internal sealed class TicketStore(NpgsqlDataSource database)
+internal sealed class TicketStore(NpgsqlDataSource database) : IGmailIntakeStore
 {
     public async Task<bool> ExistsAsync(string mailbox, string threadId, CancellationToken ct)
     {
