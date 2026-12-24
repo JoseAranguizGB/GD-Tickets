@@ -11,3 +11,10 @@
 - Mantener credenciales, tokens, claves privadas, datos personales y datos de conexión fuera de Git. Pedir autorización antes de ejecutar operaciones irreversibles.
 
 - Validar cada entrega de frontend y backend con el responsable en su notebook. Guiar paso a paso la preparación de PostgreSQL, creación del rol y la base, ejecución de migraciones, alta inicial y prueba web. El responsable ejecuta los comandos en su equipo y comunica los resultados. Documentar dónde ejecutar cada paso, qué valores usar, qué salida esperar y cómo resolver los errores observados, con fuentes oficiales cuando corresponda. Mantener las instalaciones nuevas sin datos precargados y registrar la prueba como pendiente hasta recibir su confirmación.
+
+## Código limpio y experiencia de uso
+
+- Implementar lo necesario para los requisitos aprobados, sin código, dependencias ni archivos especulativos. Priorizar legibilidad, seguridad, corrección y rendimiento medido antes que la cantidad de líneas.
+- Reutilizar lógica cuando aporte valor y evitar abstracciones innecesarias. Antes de retirar un archivo, dependencia o función, comprobar sus referencias directas e indirectas, configuración, recursos, migraciones e historial. No eliminar archivos históricos de migración por parecer vacíos; documentar el motivo y validar el comportamiento después de cualquier eliminación.
+- Refactorizar dentro del alcance de la entrega, sin cambiar reglas de negocio de manera unilateral. Registrar las pruebas y las limitaciones reales; no declarar una prueba ejecutada sin evidencia.
+- Conservar el logo oficial, usar azul como acción principal y superficies neutras; usar los acentos rosado, verde y naranja según contexto, con texto o iconos además del color. Priorizar acciones visibles, jerarquía, etiquetas claras, estados de carga/error y adaptación a notebook y teléfono. No agregar controles que no tengan una función real.

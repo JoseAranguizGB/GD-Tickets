@@ -6,7 +6,7 @@ Aplicación interna de Soporte TI de Global Data. Centraliza las solicitudes rec
 
 ## Tecnologías y acceso
 
-El MVP contempla Flutter Web y Dart para la interfaz responsiva, PostgreSQL 16.16 como versión de referencia para la persistencia local y Gmail API para el ingreso de correos. El backend usa ASP.NET Core sobre .NET 10 y sirve la web y la API desde la misma dirección. La web se alojará dentro de la red corporativa y estará disponible desde la oficina o por VPN. La aplicación Android reutilizará el backend en una fase posterior.
+El MVP contempla Flutter Web y Dart para la interfaz responsiva, PostgreSQL 16.16 como versión de referencia para la persistencia local y Gmail API para el ingreso de correos. El backend usa ASP.NET Core sobre .NET 10 y sirve la web y la API desde la misma dirección. La web se alojará en un servidor o VM corporativo autorizado, accesible desde la oficina o por VPN mediante HTTPS y un nombre DNS interno estable. El desarrollo continuará en el notebook. Los respaldos se guardarán en un recurso de red restringido; PostgreSQL mantendrá sus datos activos en almacenamiento administrado del servidor. La aplicación Android reutilizará el backend en una fase posterior.
 
 ## Arquitectura de carpetas
 
@@ -16,7 +16,11 @@ La tabla indica qué se guarda en cada ruta. Las carpetas marcadas como prevista
 | --- | --- |
 | `frontend/` | Proyecto Flutter Web y configuración del cliente. |
 | `frontend/lib/` | Punto de entrada, navegación, pantallas, componentes compartidos y cliente de la API. Organizar por funcionalidad a medida que se incorpore. |
-| `frontend/test/` | Prevista. Pruebas de interfaz y comportamiento del cliente. |
+| `frontend/lib/branding/` | Componentes compartidos de identidad visual. |
+| `frontend/assets/branding/` | Símbolo oficial de Flutter derivado del logo de documentación. |
+| `frontend/web/` | Inicialización web, favicon y manifest/iconos derivados del logo oficial. |
+| `server-manager/` | Prevista. Aplicación administrativa independiente para Windows, se creará al implementar la fase 4.6. |
+| `frontend/test/` | Pruebas de interfaz y comportamiento del cliente. |
 | `backend/` | Proyecto del servidor y configuración de arranque. |
 | `backend/src/` | Código de la API, autenticación y permisos, tickets, SLA, auditoría, integración con Gmail, dashboard y exportación. |
 | `backend/src/Gmail/` | Ingreso del correo, almacenamiento del original y consulta de sus adjuntos. |
@@ -96,6 +100,10 @@ dotnet run --project backend/src/GdTickets.Api.csproj -- --urls http://127.0.0.1
 ```
 
 Abrir [GD-Tickets local](http://127.0.0.1:5080/). Ingresar con el administrador creado por consola. El endpoint `/api/health` informa si la API está en ejecución. Para acceder desde otro equipo, utilizar HTTPS con un certificado de confianza para la red corporativa. El HTTP de estas instrucciones es para la prueba en el mismo equipo.
+
+## Preparación corporativa (pendiente)
+
+La URL estable, el servicio 24/7, las copias de seguridad automáticas y el Server Manager se implementarán por entregas según [plan.md](documentation/plan.md). No usar credenciales ni direcciones reales en Git; el responsable confirma la configuración con jefatura. Los comandos de desarrollo anteriores permanecen vigentes hasta validar el despliegue corporativo.
 
 ## Integración de Gmail
 

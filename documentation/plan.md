@@ -6,10 +6,24 @@
 | 1. Acceso | 1.1 Administrador inicial y sesión. 1.2 Operadores, permisos y auditoría. | Se puede iniciar sesión y gestionar permisos desde la web. El backend aplica los permisos y registra los cambios. |
 | 2. Ingreso y ficha | 2.1 Sincronización de Gmail. 2.2 Ficha, catálogo, colaboradores y relaciones. | Un correo de prueba aparece en la web con sus datos y adjuntos. Repetir la sincronización conserva un solo registro del mensaje. |
 | 3. SLA y cierre | 3.1 Calendario y plazos. 3.2 Cierre y cumplimiento. | El cierre calcula el resultado con el calendario laboral y el objetivo del servicio, incluidos feriados y cierres anticipados. |
-| 4. Reportes y entrega | 4.1 Dashboard. 4.2 Exportación. 4.3 Puesta en marcha. | El administrador filtra por recepción, exporta las columnas elegidas y dispone de instrucciones de uso y despliegue. |
+| 4. Reportes y entrega | 4.1 Dashboard. 4.2 Exportación. 4.3 Prueba integral y preparación visual. 4.4 Respaldos y recuperación. 4.5 Servicio corporativo. 4.6 Server Manager. 4.7 Puesta en producción. | El administrador filtra por recepción, exporta Excel y valida el recorrido real. TI comprueba respaldos, restauración, servicio permanente, URL segura y procedimientos de migración. |
 | 5. Evolución posterior al MVP | 5.1 Android. 5.2 Importación histórica y automatizaciones. | Los criterios se detallarán al iniciar cada subfase. |
 
 En cada subfase funcional, validar el flujo en la interfaz junto con el backend y registrar el resultado en [estado.md](estado.md).
+
+## Orden de las siguientes entregas
+
+| Entrega | Criterio de aceptación |
+| --- | --- |
+| 4.3.1 Identidad y acceso | Favicon, iconos y logo oficial en el acceso y tablero. Acceso claro a 1280 y 390 px, sin cambiar autenticación. Registrar las nuevas decisiones y validar el mismo backend. |
+| 4.3.2 Gmail corporativo | OAuth por buzón autorizado, etiqueta y corte; correo ficticio importado una sola vez, control no etiquetado fuera. Validar ficha, cierre y Excel en el notebook. |
+| 4.3.3 Experiencia de tickets | Mejorar por entregas bandeja, ficha, tablero y administración, verificando acciones, permisos, estados y tamaños de pantalla. |
+| 4.4 Respaldos y recuperación | Respaldo periódico, manual y por detención controlada; validación, transferencia y reintento ante caída de red, auditoría y restauración en base aislada. |
+| 4.5 Servicio corporativo | Servicio Windows (si jefatura confirma el entorno), arranque y recuperación, URL DNS con HTTPS, configuración privada y permisos. Validar en desarrollo antes de producción. |
+| 4.6 Server Manager | Inicio/detención/reinicio y salud, configuración guiada, detección de equipo y cambio de entorno, respaldo, registros y migración asistida. Sin login propio; control autorizado por Windows. |
+| 4.7 Puesta en producción | Jefatura autoriza infraestructura, DNS, certificados, identidad de servicio y respaldo. Validar desde otro dispositivo y comprobar continuidad sin el notebook del desarrollador. |
+
+La revisión y fusión de cada rama por el responsable es condición para empezar la siguiente entrega. La identidad visual no adelanta la adaptación pendiente de Gmail ni declara aprobado el MVP.
 
 ## Prueba integral en el notebook
 

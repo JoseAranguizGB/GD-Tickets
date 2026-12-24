@@ -1,12 +1,12 @@
 {
-    "name": "gd_tickets",
-    "short_name": "gd_tickets",
+    "name": "GD-Tickets",
+    "short_name": "GD-Tickets",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F3F6F8",
+    "theme_color": "#006B91",
+    "description": "Aplicación interna de Soporte TI de Global Data.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

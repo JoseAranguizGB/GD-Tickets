@@ -186,3 +186,49 @@ El responsable verificó PostgreSQL 16.16 en el puerto 5432, creó el rol y la b
 El alta inicial encontró un bloqueo de la DLL en la compilación habitual (MSB3027 y MSB3021). Repetimos con `dotnet build backend/src/GdTickets.Api.csproj -o $salidaAdmin` y ejecutamos `dotnet (Join-Path $salidaAdmin 'GdTickets.Api.dll') bootstrap-admin`. PostgreSQL devolvió 28P01 al recibir la contraseña nueva del aplicativo como credencial de conexión. Confirmamos el rol en psql y usamos su contraseña existente para conectar. El responsable completó el alta con una contraseña nueva para la web y recibió **Administrador inicial creado.**
 
 El responsable compiló la web con `flutter build web --no-web-resources-cdn`, la copió a `backend/src/wwwroot` e inició la DLL aislada en el puerto 5080 con Gmail desactivado. Confirmó inicio de sesión y navegación. Quedan pendientes la importación real, las acciones de tickets, el cierre y la exportación. El siguiente paso es preparar el cliente OAuth corporativo descrito en [gmail.md](gmail.md) y adaptar GD-Tickets al consentimiento del buzón de Soporte TI.
+
+## Entrega 4.3.1 · Identidad visual y acceso
+
+Preparé la identidad oficial a partir de `documentation/assets/logo-global-data-tickets.jpeg` sin alterar su arte original. Reemplacé los recursos web genéricos, añadí el símbolo compartido en el acceso y cabecera del tablero, organicé el formulario en dos columnas cuando hay 900 px o más y en una columna en pantallas estrechas, y mantuve las mismas llamadas, permisos y mensajes de autenticación. Agregué el control para mostrar u ocultar la contraseña y mejoré la etiqueta de la acción de ingreso. No modifiqué el backend, el esquema de PostgreSQL ni la integración de Gmail.
+
+Registré las reglas de código limpio y los requisitos corporativos aprobados: diseño adaptable, DNS interno HTTPS, respaldo periódico/manual/por detención y Server Manager independiente sin inicio de sesión propio, sujeto a los permisos de Windows. Su implementación es posterior y no se da por validada en esta entrega.
+
+| Verificación | Resultado observado |
+| --- | --- |
+| Lectura de main y PR | Base 19b709d4f2dacc919772ff711eea4e774d874626, sin PR abiertos al preparar la entrega. |
+| `git hash-object` del JPEG de origen | Coincide con el blob b6f90fd67c28e2d34999e76cc58b109b721f330f del repositorio. |
+| `magick identify frontend/web/favicon.png frontend/web/icons/*.png frontend/assets/branding/mark.png` | PNG con 48×48, 192×192, 512×512 y marca de 256×256; los iconos maskable tienen margen de seguridad. Revisé visualmente el símbolo recortado. |
+| Verificación estática con Python: `json.loads` del manifest, firma PNG y dimensiones IHDR, rutas de favicon/manifest/pubspec e importación de BrandTitle | Manifest válido; seis recursos y sus dimensiones correctos, todas las referencias verificadas. |
+| `flutter analyze`, `flutter test test/brand_test.dart`, `flutter build web --no-web-resources-cdn` y prueba junto al backend | Pendientes: el entorno de revisión no tiene los SDK Dart, Flutter ni .NET. Añadí pruebas de widgets, sin ejecutarlas. No se pudo clonar por validación de certificado de la conexión Git; usé la lectura de archivos y la API de GitHub sin desactivar esa verificación. |
+| Prueba guiada en el notebook del responsable | Pendiente de confirmación. |
+
+Archivos modificados: AGENTS.md, README.md, documentation/{alcance,plan,decisiones,estado,continuidad,manual-de-uso}.md; frontend/pubspec.yaml, frontend/lib/main.dart, frontend/lib/access/access_page.dart, frontend/lib/reports/dashboard_page.dart, frontend/web/index.html, frontend/web/manifest.json, frontend/web/favicon.png y los cuatro PNG de frontend/web/icons/. Archivos nuevos: frontend/lib/branding/brand.dart, frontend/assets/branding/mark.png y frontend/test/brand_test.dart.
+
+### Validación guiada pendiente
+
+Desde la raíz del clon, con la API de desarrollo anterior detenida de forma controlada y sin cambiar la base ya preparada:
+
+```powershell
+git fetch origin
+git switch --track origin/feat/fase-4-3-1-identidad-visual
+Push-Location frontend
+try {
+    flutter pub get
+    flutter analyze
+    if ($LASTEXITCODE -ne 0) { throw 'Falló el análisis de Flutter.' }
+    flutter test test/brand_test.dart
+    if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de identidad.' }
+    flutter build web --no-web-resources-cdn
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación web.' }
+} finally {
+    Pop-Location
+}
+New-Item -ItemType Directory -Path backend/src/wwwroot -Force | Out-Null
+Copy-Item -Path 'frontend/build/web/*' -Destination backend/src/wwwroot -Recurse -Force
+$env:Gmail__Enabled = 'false'
+dotnet run --project backend/src/GdTickets.Api.csproj -- --urls http://127.0.0.1:5080
+```
+
+La sesión de PowerShell debe tener configurada `ConnectionStrings__GdTickets` según README.md. Si la rama ya existe localmente, usar `git switch feat/fase-4-3-1-identidad-visual` y `git pull --ff-only` tras comprobar un árbol limpio. No crear otra base ni ejecutar migraciones por esta entrega. Confirmar el destino de desarrollo, no producción.
+
+Abrir http://127.0.0.1:5080 en Chrome o Edge. Verificar el favicon del navegador (si conserva el anterior, actualización fuerte o ventana privada), logo en acceso y tablero, correo y contraseña, mostrar/ocultar contraseña, ingreso y cierre de sesión, pantalla de operador y acceso a tickets con permiso. Probar credenciales incorrectas sin llegar al bloqueo. En herramientas de desarrollador revisar 1280 y 390 px, sin recorte ni desborde horizontal, conservando los botones y la navegación. Comprobar que GET /api/health responde HTTP 200 y que la API de acceso conserva el comportamiento. Si hay un error, registrar solo mensajes y capturas anonimizados, sin credenciales. No marcar conforme ni iniciar 4.3.2 hasta que el responsable confirme la prueba y fusione el PR.
