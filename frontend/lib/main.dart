@@ -17,7 +17,10 @@ class GdTicketsApp extends StatelessWidget {
       locale: const Locale('es', 'CL'),
       supportedLocales: const [Locale('es', 'CL')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF006B91)),
+      theme: ThemeData(
+        colorSchemeSeed: const Color(0xFF006B91),
+        scaffoldBackgroundColor: const Color(0xFFF3F6F8),
+      ),
       home: const AccessPage(),
     );
   }

@@ -8,7 +8,7 @@ Usa este archivo como contexto al abrir un chat de Codex en otro notebook. El re
 - Creó el administrador con bootstrap-admin, compiló Flutter web e inició sesión. Navegó por la interfaz. Quedan por probar las acciones de tickets, el cierre y la exportación en su instalación.
 - Cambió el correo de inicio de sesión del administrador mediante pgAdmin.
 - Creó una etiqueta en el buzón corporativo de Soporte TI. Confirmar su nombre exacto al configurar la prueba.
-- El primer acceso real a Gmail sigue pendiente. El modo OAuth de escritorio actual solo admite cuentas personales @gmail.com. La siguiente tarea es adaptarlo al consentimiento de la cuenta corporativa de Soporte TI, con gmail.readonly, etiqueta y fecha de corte. La cuenta de jefatura aprueba la configuración de Workspace y la cuenta de Soporte TI consiente el acceso a su buzón.
+- El primer acceso real a Gmail sigue pendiente. El modo OAuth de escritorio actual solo admite cuentas personales @gmail.com. La tarea de Gmail pendiente (4.3.2, después de validar y fusionar la identidad visual 4.3.1) es adaptarlo al consentimiento de la cuenta corporativa de Soporte TI, con gmail.readonly, etiqueta y fecha de corte. La cuenta de jefatura aprueba la configuración de Workspace y la cuenta de Soporte TI consiente el acceso a su buzón.
 - La guía corporativa gmail.md describe la preparación del cliente de escritorio para jefatura. Después, usar consentimiento OAuth del buzón y verificar su identidad. Probar con un correo ficticio etiquetado y verificar que se importa una sola vez.
 
 ## Forma de trabajo
@@ -42,6 +42,10 @@ GD-Tickets reemplaza el registro manual en Excel de las solicitudes que llegan a
 - Leer primero AGENTS.md, README.md, documentation/alcance.md, documentation/plan.md, documentation/estado.md y documentation/decisiones.md. Para cualquier discrepancia entre este resumen y el código, revisar el historial y confirmar la regla antes de modificarla.
 - Versiones de referencia verificadas durante las pruebas: PostgreSQL 16.16 y aplicación compilada para net10.0. Verificar la herramienta Flutter instalada en el equipo nuevo. No asumir que PowerShell conserva variables del notebook anterior.
 
+## Continuidad de la evolución corporativa
+
+La entrega 4.3.1 incorpora identidad visual y reglas de código limpio. Confirmar en main si el PR está fusionado y si el responsable validó el acceso en notebook y teléfono antes de continuar a 4.3.2. El plan incluye, después de Gmail y la mejora responsiva de los flujos, respaldos cada 24 horas, manuales y por detención controlada, servicio permanente, DNS interno HTTPS y Server Manager sin cuenta propia, con permisos de Windows y configuración/migración asistida. Son requisitos planificados, no funciones disponibles todavía. Consultar plan.md y decisiones.md; confirmar con jefatura el entorno y las autorizaciones.
+
 ## Reanudar la integración de Gmail
 
 1. Revisar en el clon backend/src/Gmail/GmailPersonalOAuth.cs, backend/src/Gmail/GmailIntake.cs y backend/src/Program.cs. Revisar también documentation/gmail-personal.md y documentation/gmail.md. El flujo de escritorio existente usa consentimiento de solo lectura, valida la identidad del buzón y cifra el token local con DPAPI. El modo personal está limitado a @gmail.com y a una base local terminada en _dev. La prueba simulada verificó la etiqueta, el original del hilo y la deduplicación. La prueba con Google real sigue pendiente.
@@ -59,4 +63,4 @@ GD-Tickets reemplaza el registro manual en Excel de las solicitudes que llegan a
 
 ## Mensaje para pegar en el nuevo chat
 
-Estoy continuando GD-Tickets desde otro notebook. Lee documentation/continuidad.md. Lee el archivo completo y las guías del repositorio mencionadas. Confirma en el clon qué está en main y qué queda pendiente, y conserva el flujo de ramas y PR. Quiero retomar la integración OAuth de solo lectura para el buzón de Soporte TI y probarla por pasos en mi notebook. Yo ejecuto los pasos de PostgreSQL, Google y la prueba en el equipo, y te comparto la salida sin secretos. Tu primera tarea es revisar el OAuth existente y la documentación, y avanzar con la adaptación sin activar la sincronización real hasta que yo haga el consentimiento.
+Estoy continuando GD-Tickets desde otro notebook. Lee documentation/continuidad.md. Lee el archivo completo y las guías del repositorio mencionadas. Confirma en el clon qué está en main y qué queda pendiente, y conserva el flujo de ramas y PR. Quiero retomar la integración OAuth de solo lectura para el buzón de Soporte TI y probarla por pasos en mi notebook. Yo ejecuto los pasos de PostgreSQL, Google y la prueba en el equipo, y te comparto la salida sin secretos. Antes de iniciar, confirma que la entrega 4.3.1 se fusionó y validó. Después revisa el OAuth existente y la documentación, y avanza con la adaptación sin activar la sincronización real hasta que yo haga el consentimiento.

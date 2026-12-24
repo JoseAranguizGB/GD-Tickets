@@ -12,6 +12,14 @@
 
 Las 18 columnas de referencia son Número, Ticket, Portafolio, Título, Requerimientos, Observaciones, Creado en cuenta Soporte TI, Fecha de contacto, Fecha de inicio, Fecha de cierre, Tiempo de atención, SLA, Cumplimiento, Responsable, Cola, Estado, Cliente y Área. El grupo visual HORAS reúne Tiempo de atención, SLA y Cumplimiento.
 
+## Preparación corporativa antes de producción
+
+- Completar la validación real de Gmail y de los flujos operativos del MVP. Mantener Flutter Web, ASP.NET Core y PostgreSQL.
+- Aplicar la identidad visual oficial (favicon, iconos web, acceso y cabeceras principales), con navegación y acciones intuitivas, superficies neutras y diseño adaptable. Mejorar bandeja, ficha, tablero y administración por entregas verificables.
+- Ofrecer una URL HTTPS estable mediante DNS corporativo autorizado, sin depender de la IP o puerto en los marcadores de los usuarios. Confirmar el entorno, certificado y configuración con jefatura.
+- Automatizar el respaldo de PostgreSQL cada 24 horas (configurable), antes de una detención controlada y manualmente. Verificar integridad, conservar temporalmente una copia local si la red falla, registrar y probar restauración. El destino de red tendrá permisos restringidos; no alojar allí la base activa.
+- Configurar un servicio permanente con arranque automático y preparar GD-Tickets Server Manager para Windows: sin inicio de sesión propio, con autorización del sistema operativo, estado verificable, inicio/detención/reinicio, diagnóstico, configuración de red, PostgreSQL, Gmail, HTTPS y respaldos. Detectar cambios de equipo, proponer ajustes con confirmación y facilitar una migración asistida sin duplicar instancias de producción.
+
 ## Fases posteriores
 
 Aplicación Android firmada para distribución interna, importación histórica manual, clasificación automática de solicitudes y automatización de las etapas de atención.

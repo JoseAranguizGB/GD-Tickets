@@ -1,6 +1,7 @@
 // Presenta el formulario responsivo y la sesión activa.
 import 'package:flutter/material.dart';
 
+import '../branding/brand.dart';
 import '../inbox/inbox_page.dart';
 import '../reports/dashboard_page.dart';
 
@@ -23,6 +24,7 @@ class _AccessPageState extends State<AccessPage> {
   SessionAccount? _account;
   String? _error;
   bool _busy = false;
+  bool _showPassword = false;
   bool _checkingSession = true;
 
   @override
@@ -66,6 +68,7 @@ class _AccessPageState extends State<AccessPage> {
       _password.clear();
       setState(() {
         _account = account;
+        _showPassword = false;
         if (account == null) {
           _error =
               'No pude iniciar sesión. Revisa tus datos o inténtalo más tarde.';
@@ -127,38 +130,64 @@ class _AccessPageState extends State<AccessPage> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('GD-Tickets')),
+      appBar: AppBar(title: const BrandTitle()),
       body: SafeArea(
         child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: (constraints.maxHeight - 48)
-                    .clamp(0, double.infinity)
-                    .toDouble(),
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: _checkingSession
-                      ? const CircularProgressIndicator(
-                          semanticsLabel: 'Consultando sesión',
-                        )
-                      : Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: account == null
-                                ? _loginForm(context)
-                                : _sessionCard(context, account),
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900 && account == null;
+            final padding = constraints.maxWidth < 480 ? 16.0 : 24.0;
+            return SingleChildScrollView(
+              padding: EdgeInsets.all(padding),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - padding * 2)
+                      .clamp(0, double.infinity)
+                      .toDouble(),
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: wide ? 860 : 440),
+                    child: _checkingSession
+                        ? const CircularProgressIndicator(
+                            semanticsLabel: 'Consultando sesión',
+                          )
+                        : Card(
+                            color: Colors.white,
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: account == null
+                                  ? _loginContent(context, wide)
+                                  : _sessionCard(context, account),
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
+    );
+  }
+
+  Widget _loginContent(BuildContext context, bool wide) {
+    final form = _loginForm(context);
+    if (wide) {
+      return Row(
+        children: [
+          const Expanded(child: BrandPanel(wide: true)),
+          const SizedBox(width: 32),
+          Expanded(child: form),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const BrandPanel(wide: false),
+        const SizedBox(height: 24),
+        form,
+      ],
     );
   }
 
@@ -177,7 +206,12 @@ class _AccessPageState extends State<AccessPage> {
             TextFormField(
               controller: _email,
               enabled: !_busy,
-              decoration: const InputDecoration(labelText: 'Correo'),
+              decoration: const InputDecoration(
+                labelText: 'Correo',
+                prefixIcon: Icon(Icons.mail_outline),
+                border: OutlineInputBorder(),
+              ),
+              autocorrect: false,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.username],
               textInputAction: TextInputAction.next,
@@ -188,8 +222,23 @@ class _AccessPageState extends State<AccessPage> {
             TextFormField(
               controller: _password,
               enabled: !_busy,
-              decoration: const InputDecoration(labelText: 'Contraseña'),
-              obscureText: true,
+              decoration: InputDecoration(
+                labelText: 'Contraseña',
+                prefixIcon: const Icon(Icons.lock_outline),
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  tooltip: _showPassword
+                      ? 'Ocultar contraseña'
+                      : 'Mostrar contraseña',
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _showPassword = !_showPassword),
+                  icon: Icon(
+                    _showPassword ? Icons.visibility_off : Icons.visibility,
+                  ),
+                ),
+              ),
+              obscureText: !_showPassword,
               autofillHints: const [AutofillHints.password],
               onFieldSubmitted: (_) => _signIn(),
               validator: (value) =>
@@ -199,7 +248,7 @@ class _AccessPageState extends State<AccessPage> {
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _busy ? null : _signIn,
-              child: Text(_busy ? 'Ingresando…' : 'Ingresar'),
+              child: Text(_busy ? 'Ingresando…' : 'Iniciar sesión'),
             ),
           ],
         ),

@@ -1,6 +1,7 @@
 // Presenta los indicadores y filtros por fecha de recepción del tablero administrativo.
 import 'package:flutter/material.dart';
 
+import '../branding/brand.dart';
 import '../inbox/operations_api.dart';
 import 'ticket_export_page.dart';
 
@@ -155,7 +156,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('GD-Tickets'),
+        title: const BrandTitle(),
         actions: [
           PopupMenuButton<String>(
             tooltip: 'Cuenta de ${widget.email}',
