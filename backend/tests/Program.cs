@@ -54,6 +54,7 @@ using var http = new HttpClient(transport) { BaseAddress = new Uri("https://exam
 var store = new MemoryStore();
 var intake = new GmailIntake(http, _ => Task.FromResult("ficticio"), settings, store);
 Check(await intake.SyncAsync(default) == 1, "Primer ciclo debe guardar un único hilo");
+Check(transport.ListReads == 2, "Primer ciclo debe consultar ambas páginas");
 Check(store.Mails.Single().MessageId == "original", "No seleccionó el original");
 var mail = store.Mails.Single();
 Check(mail.Subject == "GD-Tickets prueba" && mail.Text.Contains("Cuerpo ficticio"), "MIME inválido");
@@ -62,6 +63,7 @@ Check(mail.Files.Single().Name == "prueba.txt" &&
 Check(transport.RawReads == 1, "Se descargó un correo excluido");
 Check(await intake.SyncAsync(default) == 0 && store.Mails.Count == 1 && transport.RawReads == 1,
     "Duplicación o descarga redundante");
+Check(transport.ListReads == 4, "Segundo ciclo debe volver a consultar ambas páginas");
 Console.WriteLine("OK: original de hilo, corte, etiqueta, paginación, contenido, adjunto y deduplicación.");
 
 transport.WrongMailbox = true;
@@ -132,7 +134,10 @@ internal sealed class FakeGmail(GmailSettings settings) : HttpMessageHandler
                 if (!query["labelIds"].Contains("INBOX") || !query["labelIds"].Contains("label") ||
                     query["q"].ToString() != FormattableString.Invariant($"after:{settings.Since.ToUnixTimeSeconds() - 1}"))
                     throw new Exception("Consulta sin filtros");
-                response = query["pageToken"].ToString() == "next"
+                var secondPage = query.TryGetValue("pageToken", out var token);
+                if (secondPage && token.ToString() != "next")
+                    throw new Exception("Token de página inesperado");
+                response = secondPage
                     ? new { messages = new[] { new { id = "reply", threadId = "good" },
                         new { id = "late", threadId = "old" }, new { id = "tagged", threadId = "wrong" } }, nextPageToken = (string?)null }
                     : new { messages = new[] { new { id = "original", threadId = "good" } }, nextPageToken = (string?)"next" };
