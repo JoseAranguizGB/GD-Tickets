@@ -133,3 +133,17 @@ GROUP BY subject;
 - Detener mediante Ctrl+C y volver a dejar `$env:Gmail__Enabled = 'false'`. Si hay una falla en un ciclo se reintenta automáticamente y se conserva la última hora correcta en memoria. Si falta autorización válida, la API puede no iniciar con Gmail activo; desactivarlo y repetir el consentimiento bajo la aprobación correspondiente. No borrar ni modificar los registros para resolver una falla sin autorización.
 
 Registrar salidas, pruebas y evidencia anonimizada en estado.md antes de fusionar. Mantener el buzón sin importación de correos reales hasta el despliegue autorizado.
+
+## 8. Clasificación manual acordada para la operación
+
+El departamento TI revisará el buzón y aplicará la etiqueta de usuario exacta `Ticket` únicamente a las solicitudes que deban convertirse en tickets. El primer mensaje del hilo debe tener esa etiqueta y permanecer en Recibidos hasta importarse; también debe respetar la fecha de corte. Los mensajes sin etiqueta quedan fuera. El siguiente ciclo de sincronización importa los elegibles una sola vez por buzón e hilo; una respuesta posterior no crea otro ticket. Quitar la etiqueta después de importar no elimina ni cierra el registro en GD-Tickets. El sistema no aplica etiquetas ni modifica Gmail.
+
+La configuración admite cualquier nombre exacto de etiqueta mediante `Gmail__RequiredLabel`. Tras confirmar la ausencia del correo B y la deduplicación de A en el ensayo del paso 7, si se desea comprobar el nombre definitivo, detener la API, crear la etiqueta `Ticket` vacía (o verificar que no contenga ningún mensaje real), y aplicarla exclusivamente a un nuevo correo ficticio C posterior al corte. Conservar las demás variables de la misma PowerShell y la base local de desarrollo; ejecutar:
+
+```powershell
+$env:Gmail__RequiredLabel = 'Ticket'
+$env:Gmail__Enabled = 'true'
+dotnet run --project backend/src/GdTickets.Api.csproj -- --urls http://127.0.0.1:5080
+```
+
+Debe aparecer C una sola vez, conservarse A y no incorporarse B. Si la etiqueta `Ticket` ya contiene correos reales, omitir ese ensayo y conservar la etiqueta dedicada a pruebas. Detener la API al terminar y desactivar Gmail; no usar el flujo de pruebas para datos de operación. La activación productiva requerirá aprobación de TI, destino separado y la configuración que se defina en la fase de despliegue; el modo OAuth actual continúa limitado a desarrollo.
