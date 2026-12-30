@@ -8,14 +8,14 @@ using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Util.Store;
 
-internal static class GmailPersonalOAuth
+internal static class GmailMailboxOAuth
 {
     public const string ReadOnlyScope = "https://www.googleapis.com/auth/gmail.readonly";
 
     public static async Task AuthorizeAsync(GmailSettings settings, CancellationToken ct)
     {
         if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("La autorización personal local requiere Windows.");
+            throw new PlatformNotSupportedException("La autorización local por buzón requiere Windows.");
         var path = TokenPath(settings);
         var flow = Initializer(settings);
         Console.WriteLine("Abriendo Google para consentir únicamente la lectura de Gmail.");
@@ -27,8 +27,8 @@ internal static class GmailPersonalOAuth
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credential.Token.AccessToken);
         using var response = await http.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
-        var profile = await response.Content.ReadFromJsonAsync<MailboxProfile>(ct);
-        if (!string.Equals(profile?.EmailAddress, settings.Mailbox, StringComparison.OrdinalIgnoreCase))
+        var profile = await response.Content.ReadFromJsonAsync<GmailMailboxProfile>(ct);
+        if (profile?.Matches(settings.Mailbox) != true)
             throw new InvalidOperationException("La cuenta consentida es distinta al buzón configurado. No se guardó la autorización.");
         if (string.IsNullOrWhiteSpace(credential.Token.RefreshToken))
             throw new InvalidOperationException("Google no entregó un token de renovación. No se guardó la autorización.");
@@ -59,10 +59,10 @@ internal static class GmailPersonalOAuth
     public static ITokenAccess Load(GmailSettings settings)
     {
         if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("La autorización personal local requiere Windows.");
+            throw new PlatformNotSupportedException("La autorización local por buzón requiere Windows.");
         var path = TokenPath(settings);
         if (!File.Exists(path))
-            throw new InvalidOperationException("Falta la autorización personal. Ejecuta authorize-gmail antes de iniciar la API.");
+            throw new InvalidOperationException("Falta la autorización del buzón. Ejecuta authorize-gmail antes de iniciar la API.");
         var flow = Initializer(settings);
         var bytes = ProtectedData.Unprotect(File.ReadAllBytes(path), null, DataProtectionScope.CurrentUser);
         try
@@ -82,10 +82,12 @@ internal static class GmailPersonalOAuth
 
     private static GoogleAuthorizationCodeFlow.Initializer Initializer(GmailSettings settings)
     {
-        using var json = JsonDocument.Parse(File.ReadAllBytes(settings.KeyFile));
+        using var json = JsonDocument.Parse(File.ReadAllBytes(PrivatePath(settings.KeyFile, "Gmail:KeyFile")));
         if (!json.RootElement.TryGetProperty("installed", out var installed) ||
             !installed.TryGetProperty("client_id", out var id) ||
-            !installed.TryGetProperty("client_secret", out var secret))
+            !installed.TryGetProperty("client_secret", out var secret) ||
+            id.ValueKind != JsonValueKind.String || secret.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(id.GetString()) || string.IsNullOrWhiteSpace(secret.GetString()))
             throw new InvalidOperationException("Usa el JSON de un cliente OAuth de tipo Aplicación de escritorio.");
         return new GoogleAuthorizationCodeFlow.Initializer
         {
@@ -100,21 +102,36 @@ internal static class GmailPersonalOAuth
 
     private static string TokenPath(GmailSettings settings)
     {
-        if (settings.TokenFile is not { } configured || !Path.IsPathFullyQualified(configured))
-            throw new InvalidOperationException("Indica una ruta absoluta privada en Gmail:TokenFile.");
+        var path = PrivatePath(settings.TokenFile, "Gmail:TokenFile");
+        var key = PrivatePath(settings.KeyFile, "Gmail:KeyFile");
+        if (string.Equals(path, key, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("El token debe usar un archivo distinto al JSON.");
+        return path;
+    }
+
+    private static string PrivatePath(string? configured, string name)
+    {
+        if (configured is null || !Path.IsPathFullyQualified(configured))
+            throw new InvalidOperationException($"Indica una ruta absoluta privada en {name}.");
         var path = Path.GetFullPath(configured);
         var folder = new DirectoryInfo(Path.GetDirectoryName(path)!);
-        if (!folder.Exists || string.Equals(path, Path.GetFullPath(settings.KeyFile), StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("La carpeta privada debe existir y el token debe usar un archivo distinto al JSON.");
+        if (!folder.Exists)
+            throw new InvalidOperationException("La carpeta privada de Gmail debe existir.");
         for (DirectoryInfo? parent = folder; parent is not null; parent = parent.Parent)
         {
             var git = Path.Combine(parent.FullName, ".git");
             if (Directory.Exists(git) || File.Exists(git))
-                throw new InvalidOperationException("Guarda el token de Gmail fuera del repositorio.");
+                throw new InvalidOperationException("Guarda las credenciales de Gmail fuera del repositorio.");
         }
         return path;
     }
 
-    private sealed record MailboxProfile(string EmailAddress);
     private sealed record SavedGrant(string Mailbox, string ClientId, string RefreshToken);
+}
+
+
+internal sealed record GmailMailboxProfile(string EmailAddress)
+{
+    public bool Matches(string mailbox) =>
+        string.Equals(EmailAddress, mailbox, StringComparison.OrdinalIgnoreCase);
 }

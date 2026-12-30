@@ -19,6 +19,7 @@ internal static class TicketEndpoints
         });
 
         tickets.MapTicketOperations();
+        tickets.MapGet("/sync-status", (GmailSyncMonitor monitor) => Results.Ok(monitor.Snapshot));
         tickets.MapGet("/", async (int? offset, string? query, TicketStore store, CancellationToken ct) =>
             query?.Length > 256 ? Results.BadRequest() :
             Results.Ok(await store.ListAsync(Math.Max(offset ?? 0, 0), ct, query?.Trim() ?? "")));
